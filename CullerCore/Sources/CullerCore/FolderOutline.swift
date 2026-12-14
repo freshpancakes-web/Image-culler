@@ -18,13 +18,17 @@ public struct OutlineRow<ID: Hashable>: Equatable {
 public enum OutlineAction<ID: Hashable>: Equatable {
     case none
     case highlight(ID)
-    case expand(ID)
+    /// Unfold the folder and show its photos (like clicking it).
+    case openAndExpand(ID)
+    /// Move the highlight there and show that folder's photos.
+    case highlightAndOpen(ID)
     case collapse(ID)
     case open(ID)
 }
 
 /// Arrow-key movement in the folder list (like Finder's list view):
-/// ↑/↓ move the highlight, → expands (or steps into the first subfolder),
+/// ↑/↓ move the highlight without opening anything, → opens and unfolds a
+/// folded folder (or steps into and opens the first subfolder of an unfolded one),
 /// ← collapses (or jumps to the parent), Return opens.
 public enum FolderOutline {
     public static func action<ID>(for command: CullerCommand, rows: [OutlineRow<ID>],
@@ -44,9 +48,9 @@ public enum FolderOutline {
         case .folderDown:
             return index + 1 < rows.count ? .highlight(rows[index + 1].id) : .none
         case .folderExpand:
-            guard row.isExpanded else { return .expand(row.id) }
+            guard row.isExpanded else { return .openAndExpand(row.id) }
             if index + 1 < rows.count, rows[index + 1].depth == row.depth + 1 {
-                return .highlight(rows[index + 1].id)
+                return .highlightAndOpen(rows[index + 1].id)
             }
             return .none
         case .folderCollapse:

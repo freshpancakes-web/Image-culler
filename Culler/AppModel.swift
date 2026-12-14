@@ -282,7 +282,8 @@ final class AppModel: ObservableObject {
         case .folderUp, .folderDown, .folderExpand, .folderCollapse, .openFolder:
             if let url = folderTree.perform(command) {
                 open(folder: url)
-                focus = .grid
+                // Return hands the keys to the thumbnails; → stays in the list.
+                if command == .openFolder { focus = .grid }
             }
         default: break
         }

@@ -45,12 +45,12 @@ Press **Tab** to move the keys from the thumbnails to the folder list on the lef
 | Key | Folder list |
 |---|---|
 | ↑ / ↓ | Move up and down the list (nothing opens yet) |
-| → | Unfold the folder; if it is already unfolded, step into its first subfolder |
+| → | Open the folder (its photos appear and Culler prepares them, like clicking it) and unfold it; you stay in the list. If it is already unfolded, step into its first subfolder and open that |
 | ← | Fold the folder; if it is already folded, jump up to the folder it is in |
 | Return | Open the folder: Culler prepares its photos and the keys go back to the thumbnails |
 | Tab or Shift+Tab | Back to the thumbnails |
 
-Only **Return** (or a click) opens a folder, so you can move through the list freely without starting "Preparing…" on every folder you pass.
+**↑ / ↓** never open a folder, so you can move through the list freely without starting "Preparing…" on every folder you pass. **→**, **Return** or a click opens it.
 
 In the thumbnails, Shift-click selects a range and Cmd-click adds or removes single photos. **C** then copies all of them and tells you how many ("Copied 12 to Keepers").
 

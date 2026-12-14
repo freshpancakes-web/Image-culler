@@ -35,14 +35,14 @@ final class FolderOutlineTests: XCTestCase {
         XCTAssertEqual(act(.folderDown, "card"), .none)
     }
 
-    func testRightExpandsAClosedFolder() {
-        XCTAssertEqual(act(.folderExpand, "Desktop"), .expand("Desktop"))
-        XCTAssertEqual(act(.folderExpand, "card"), .expand("card"))
+    func testRightOpensAndUnfoldsAClosedFolder() {
+        XCTAssertEqual(act(.folderExpand, "Desktop"), .openAndExpand("Desktop"))
+        XCTAssertEqual(act(.folderExpand, "card"), .openAndExpand("card"))
     }
 
-    func testRightOnAnOpenFolderMovesIntoItsFirstChild() {
-        XCTAssertEqual(act(.folderExpand, "home"), .highlight("Pictures"))
-        XCTAssertEqual(act(.folderExpand, "Pictures"), .highlight("2024"))
+    func testRightOnAnUnfoldedFolderMovesIntoItsFirstChildAndOpensIt() {
+        XCTAssertEqual(act(.folderExpand, "home"), .highlightAndOpen("Pictures"))
+        XCTAssertEqual(act(.folderExpand, "Pictures"), .highlightAndOpen("2024"))
     }
 
     func testRightOnAnOpenFolderWithoutSubfoldersDoesNothing() {
@@ -66,10 +66,13 @@ final class FolderOutlineTests: XCTestCase {
         XCTAssertEqual(act(.openFolder, nil), .none)
     }
 
-    func testMovingNeverOpens() {
-        for command in [CullerCommand.folderUp, .folderDown, .folderExpand, .folderCollapse] {
+    func testUpDownAndLeftNeverOpen() {
+        for command in [CullerCommand.folderUp, .folderDown, .folderCollapse] {
             for row in rows {
-                if case .open = act(command, row.id) { XCTFail("\(command) on \(row.id) opened a folder") }
+                switch act(command, row.id) {
+                case .open, .openAndExpand, .highlightAndOpen: XCTFail("\(command) on \(row.id) opened a folder")
+                default: break
+                }
             }
         }
     }

@@ -95,7 +95,12 @@ final class FolderRoots: ObservableObject {
         switch FolderOutline.action(for: command, rows: visibleRows(), highlighted: highlighted) {
         case .none: return nil
         case .highlight(let url): highlighted = url
-        case .expand(let url): node(for: url)?.isExpanded = true
+        case .openAndExpand(let url):
+            node(for: url)?.isExpanded = true
+            return url
+        case .highlightAndOpen(let url):
+            highlighted = url
+            return url
         case .collapse(let url): node(for: url)?.isExpanded = false
         case .open(let url): return url
         }

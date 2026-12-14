@@ -96,7 +96,7 @@ public enum Commands {
         Binding(key: KeyPress(.tab), contexts: window, command: .switchFocus),
         Binding(key: KeyPress(.tab, shift: true), contexts: window, command: .switchFocus),
 
-        // Folder list: moving the highlight never opens a folder; Return does.
+        // Folder list: ↑/↓/← never open a folder; → (unfold) and Return do.
         Binding(key: KeyPress(.up), contexts: folders, command: .folderUp),
         Binding(key: KeyPress(.down), contexts: folders, command: .folderDown),
         Binding(key: KeyPress(.right), contexts: folders, command: .folderExpand),
