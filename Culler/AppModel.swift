@@ -135,7 +135,12 @@ final class AppModel: ObservableObject {
         }
         applyFilter()
         prepareVisible()
-        if isNewFolder { pruneCache() }
+        if isNewFolder {
+            // Browsing the grid counts as use, so the 7-day cleanup keeps this folder's previews.
+            let cache = cache, files = allFiles
+            Task.detached(priority: .background) { files.forEach(cache.touch) }
+            pruneCache()
+        }
     }
 
     func refresh() {
@@ -311,6 +316,8 @@ final class AppModel: ObservableObject {
             self?.showProgress(chosen.count == 1 ? "Copying to \(folder)…" : "Copying \(chosen.count) photos to \(folder)…")
         }) {
             showToast(summary)
+        } else {
+            toast = nil   // picker cancelled: drop the "Copying…" message
         }
     }
 
@@ -320,6 +327,10 @@ final class AppModel: ObservableObject {
     func copy(_ photos: [PhotoFile], chooseFolder: Bool, onStart: ((String) -> Void)? = nil) async -> CopySummary? {
         if chooseFolder || copyFolder == nil {
             guard pickCopyFolder() else { return nil }
+        } else if let missing = copyFolder, !FileManager.default.fileExists(atPath: missing.path) {
+            // Ask before onStart, so full screen has shown the menu bar for the picker.
+            guard pickCopyFolder(message: "The copy folder \(missing.lastPathComponent) can't be found. Choose where to copy photos.")
+            else { return nil }
         }
         guard var folder = copyFolder else { return nil }
         onStart?(folder.lastPathComponent)

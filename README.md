@@ -14,7 +14,7 @@
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-SwiftUI%20%2B%20AppKit-F05138?logo=swift&logoColor=white">
   <img alt="Version" src="https://img.shields.io/badge/version-1.0-2ea44f">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-115%20passing-2ea44f">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-116%20passing-2ea44f">
 </p>
 
 ---
@@ -140,7 +140,7 @@ CullerCore/          Swift package with the testable logic (no UI)
                        folder preparation, copy rules, settings, EXIF,
                        keyboard command table, photo sequence, zoom,
                        zoom levels and navigator maths
-  Tests/               115 unit tests + sample RAW files (Nikon, Canon, Sony, Fuji)
+  Tests/               116 unit tests + sample RAW files (Nikon, Canon, Sony, Fuji)
 Culler/              The app: SwiftUI browser + AppKit full-screen view
   Browser/             folder tree, thumbnail grid, preview pane, filter menu
   FullScreen/          photo view, overlays, EXIF panel, zoom, navigator, memory cache

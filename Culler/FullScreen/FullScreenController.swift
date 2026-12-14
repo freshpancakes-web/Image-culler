@@ -276,7 +276,8 @@ final class FullScreenController: NSWindowController {
     private func copyCurrent(chooseFolder: Bool) {
         guard let file = currentFile else { return }
         // The folder picker cannot show above a menu-bar-hiding window, so relax that while it is open.
-        let needsPicker = chooseFolder || model.copyFolder == nil
+        // A copy folder that has gone (card ejected) also opens the picker.
+        let needsPicker = chooseFolder || model.copyFolder.map { !FileManager.default.fileExists(atPath: $0.path) } ?? true
         if needsPicker { NSApp.presentationOptions = [] }
         Task {
             let summary = await model.copy([file], chooseFolder: chooseFolder, onStart: { folder in

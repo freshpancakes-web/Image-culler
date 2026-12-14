@@ -64,6 +64,17 @@ final class PreviewCacheTests: XCTestCase {
         XCTAssertTrue(cache.contains(photo("recent.NEF")))
     }
 
+    func testTouchingAnOldEntryKeepsItThroughTheCleanup() throws {
+        let cache = makeCache()
+        let file = photo("browsed.NEF")
+        try store(file, in: cache, daysAgo: 8)
+
+        cache.touch(file)   // what opening its folder does
+        try cache.prune(protecting: [])
+
+        XCTAssertTrue(cache.contains(file))
+    }
+
     func testPruneRemovesLeastRecentlyUsedOverCap() throws {
         let cache = makeCache(cap: 3_000)
         try store(photo("a.NEF"), in: cache, daysAgo: 4)
