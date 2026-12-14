@@ -14,7 +14,7 @@
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-SwiftUI%20%2B%20AppKit-F05138?logo=swift&logoColor=white">
   <img alt="Version" src="https://img.shields.io/badge/version-1.0-2ea44f">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-85%20passing-2ea44f">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-115%20passing-2ea44f">
 </p>
 
 ---
@@ -80,6 +80,7 @@ Open folder  →  "Preparing 212 of 500…"  →  Return on first photo
 | <kbd>Shift</kbd>+<kbd>C</kbd> | Change copy folder, then copy | Same |
 | <kbd>Z</kbd> / click | – | Toggle zoom (1:1, or your chosen level) |
 | <kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd> | – | Zoom in / out a level (1:4, 1:2, 1:1, 2:1) / back to fit |
+| Trackpad pinch | – | Smooth zoom from fit up to 4:1, centred on your fingers |
 | <kbd>I</kbd> | – | Toggle the EXIF panel |
 | <kbd>Esc</kbd> | Stop preparing | Leave zoom, then full screen |
 | <kbd>Home</kbd> / <kbd>End</kbd> | First / last photo | First / last photo |
