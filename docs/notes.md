@@ -42,8 +42,12 @@ open --env CULLER_LATENCY_LOG=/tmp/culler.log --env CULLER_SELFTEST=5 /Applicati
 brew install xcodegen
 cd CullerCore && swift test          # core tests
 cd .. && xcodegen generate
-xcodebuild -project Culler.xcodeproj -scheme Culler -configuration Release -derivedDataPath build/DerivedData build
+xcodebuild -project Culler.xcodeproj -scheme Culler -configuration Release -derivedDataPath build/DerivedData -allowProvisioningUpdates build
 ditto build/DerivedData/Build/Products/Release/Culler.app /Applications/Culler.app
 ```
 
 Keyboard shortcuts all live in `CullerCore/Sources/CullerCore/Commands.swift`.
+
+## Signing
+
+Culler is signed with Alan's free Apple ID (Personal Team `LVTJ34R97P`, "Apple Development" certificate, set in `project.yml`). Because the signature stays the same from build to build, macOS keeps Culler's folder permissions (Desktop, Documents, memory cards) after an update. Xcode → Settings → Accounts must stay signed in to that Apple ID; the certificate is valid until December 2027, after which Xcode makes a new one (macOS then asks for folder access once more).
