@@ -10,11 +10,11 @@ private final class KeyableWindow: NSWindow {
 /// The full-screen culling view: one photo at a time, keyboard driven.
 @MainActor
 final class FullScreenController: NSWindowController {
-    private let model: AppModel
+    let model: AppModel
     private let files: [PhotoFile]
     private var sequence: PhotoSequence
     private let memory: ImageMemoryCache
-    private let photoView: PhotoView
+    let photoView: PhotoView
     private let targetScreen: NSScreen
     private var messageTask: Task<Void, Never>?
     private var errorShowing = false
@@ -46,7 +46,7 @@ final class FullScreenController: NSWindowController {
         super.init(window: window)
         photoView.controller = self
         memory.onLoaded = { [weak self] file in
-            guard let self, self.currentFile == file else { return }
+            guard let self, self.currentFile == file, !self.isZoomed else { return }
             self.display()
         }
     }
@@ -69,6 +69,7 @@ final class FullScreenController: NSWindowController {
 
     func exit() {
         messageTask?.cancel()
+        zoomState.task?.cancel()
         NSApp.presentationOptions = []
         window?.orderOut(nil)
         latency.finish()

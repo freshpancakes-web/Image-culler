@@ -9,6 +9,8 @@ final class PhotoView: NSView {
     let corner = OverlayLabel(fontSize: 12)
     let message = OverlayLabel(fontSize: 17, weight: .medium)
     let notice = NSTextField(labelWithString: "")
+    /// Shown while the full-resolution image for 100% zoom is loading.
+    let spinner = NSProgressIndicator()
     private var wheelSum: CGFloat = 0
 
     override init(frame: NSRect) {
@@ -24,7 +26,11 @@ final class PhotoView: NSView {
         notice.textColor = NSColor.white.withAlphaComponent(0.7)
         notice.font = .systemFont(ofSize: 18)
         notice.alignment = .center
-        for sub in [notice, corner, message] as [NSView] {
+        spinner.style = .spinning
+        spinner.controlSize = .small
+        spinner.isDisplayedWhenStopped = false
+        spinner.appearance = NSAppearance(named: .darkAqua)
+        for sub in [notice, corner, message, spinner] as [NSView] {
             sub.translatesAutoresizingMaskIntoConstraints = false
             addSubview(sub)
         }
@@ -37,6 +43,8 @@ final class PhotoView: NSView {
             message.centerXAnchor.constraint(equalTo: centerXAnchor),
             message.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -60),
             message.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.8),
+            spinner.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20),
+            spinner.topAnchor.constraint(equalTo: topAnchor, constant: 20),
         ])
         message.isHidden = true
     }
