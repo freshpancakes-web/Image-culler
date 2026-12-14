@@ -1,0 +1,274 @@
+import AppKit
+import CullerCore
+
+/// A borderless window that can take keyboard focus.
+private final class KeyableWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+}
+
+/// The full-screen culling view: one photo at a time, keyboard driven.
+@MainActor
+final class FullScreenController: NSWindowController {
+    private let model: AppModel
+    private let files: [PhotoFile]
+    private var sequence: PhotoSequence
+    private let memory: ImageMemoryCache
+    private let photoView: PhotoView
+    private let targetScreen: NSScreen
+    private var messageTask: Task<Void, Never>?
+    private var errorShowing = false
+    private let latency = LatencyLog()
+
+    /// Called with the index of the photo shown last, when full screen closes.
+    var onExit: ((Int) -> Void)?
+
+    // Zoom state (see FullScreenController+Zoom).
+    var isZoomed = false
+    var zoomState = ZoomState()
+
+    init(model: AppModel, files: [PhotoFile], startIndex: Int, screen: NSScreen) {
+        self.model = model
+        self.files = files
+        self.sequence = PhotoSequence(count: files.count, index: startIndex)
+        self.targetScreen = screen
+        self.memory = ImageMemoryCache(cache: model.cache, maxPixel: AppModel.screenPixels())
+        let window = KeyableWindow(contentRect: screen.frame, styleMask: [.borderless],
+                                   backing: .buffered, defer: false)
+        window.backgroundColor = .black
+        window.isOpaque = true
+        window.hasShadow = false
+        window.isReleasedWhenClosed = false
+        window.animationBehavior = .none
+        window.collectionBehavior = [.fullScreenNone, .moveToActiveSpace]
+        photoView = PhotoView(frame: NSRect(origin: .zero, size: screen.frame.size))
+        window.contentView = photoView
+        super.init(window: window)
+        photoView.controller = self
+        memory.onLoaded = { [weak self] file in
+            guard let self, self.currentFile == file else { return }
+            self.display()
+        }
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    var currentFile: PhotoFile? { sequence.isEmpty ? nil : files[sequence.index] }
+    var index: Int { sequence.index }
+
+    func show() {
+        guard let window else { return }
+        NSApp.presentationOptions = [.hideDock, .hideMenuBar]
+        window.setFrame(targetScreen.frame, display: true)
+        window.makeKeyAndOrderFront(nil)
+        window.makeFirstResponder(photoView)
+        NSCursor.setHiddenUntilMouseMoves(true)
+        display()
+        latency.startSelfTestIfRequested(self)
+    }
+
+    func exit() {
+        messageTask?.cancel()
+        NSApp.presentationOptions = []
+        window?.orderOut(nil)
+        latency.finish()
+        onExit?(sequence.index)
+    }
+
+    // MARK: Commands
+
+    func handle(_ press: KeyPress, eventTime: TimeInterval?) {
+        if errorShowing { hideMessage() }
+        guard let command = Commands.command(for: press, in: isZoomed ? .zoomed : .fullScreen) else { return }
+        perform(command, eventTime: eventTime)
+    }
+
+    func perform(_ command: CullerCommand, eventTime: TimeInterval? = nil) {
+        switch command {
+        case .next, .previous, .first, .last:
+            let before = sequence.index
+            sequence.apply(command)
+            if sequence.index != before { display(eventTime: eventTime) }
+        case .copy: copyCurrent(chooseFolder: false)
+        case .changeCopyFolder: copyCurrent(chooseFolder: true)
+        case .exitFullScreen: exit()
+        case .toggleZoom: toggleZoom(at: nil)
+        case .exitZoom: exitZoom()
+        case .panLeft: pan(dx: -panStep, dy: 0)
+        case .panRight: pan(dx: panStep, dy: 0)
+        case .panUp: pan(dx: 0, dy: -panStep)
+        case .panDown: pan(dx: 0, dy: panStep)
+        case .openFullScreen, .refresh, .cancelPreparation: break
+        }
+    }
+
+    private var panStep: CGFloat { 120 }
+
+    func clicked(at point: CGPoint) {
+        if isZoomed { exitZoom() } else { toggleZoom(at: point) }
+    }
+
+    // MARK: Showing a photo
+
+    /// Shows the current photo and keeps its neighbours decoded.
+    func display(eventTime: TimeInterval? = nil) {
+        guard let file = currentFile else {
+            photoView.notice.stringValue = "No photos"
+            return
+        }
+        let image = memory.image(for: file)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        photoView.imageLayer.contents = image
+        CATransaction.commit()
+
+        if image != nil {
+            photoView.notice.stringValue = ""
+        } else if memory.hasFailed(file) {
+            photoView.notice.stringValue = "Can't preview \(file.name)"
+        } else {
+            photoView.notice.stringValue = "Preparing \(file.name)…"
+        }
+        updateCorner()
+
+        let neighbours = sequence.prefetchIndices().map { files[$0] }
+        memory.keep(current: file, neighbours: neighbours)
+        let cache = model.cache
+        DispatchQueue.global(qos: .utility).async { cache.touch(file) }
+
+        if let eventTime {
+            CATransaction.flush()
+            latency.record(ProcessInfo.processInfo.systemUptime - eventTime, blank: image == nil)
+        }
+    }
+
+    /// "keepers · 37 / 500 ✓"
+    func updateCorner() {
+        guard let file = currentFile else { return }
+        var parts: [String] = []
+        if let folder = model.copyFolder {
+            let done = model.copier.isAlreadyCopied(file, in: folder)
+            parts.append("→ \(folder.lastPathComponent)" + (done ? "  ✓" : ""))
+        } else {
+            parts.append("C: choose copy folder")
+        }
+        parts.append(sequence.positionText)
+        parts.append(file.name)
+        photoView.corner.text = parts.joined(separator: "   ·   ")
+    }
+
+    // MARK: Copying
+
+    private func copyCurrent(chooseFolder: Bool) {
+        guard let file = currentFile else { return }
+        // The folder picker cannot show above a menu-bar-hiding window, so relax that while it is open.
+        let needsPicker = chooseFolder || model.copyFolder == nil
+        if needsPicker { NSApp.presentationOptions = [] }
+        Task {
+            let summary = await model.copy([file], chooseFolder: chooseFolder)
+            NSApp.presentationOptions = [.hideDock, .hideMenuBar]
+            window?.makeKeyAndOrderFront(nil)
+            window?.makeFirstResponder(photoView)
+            if let summary { showMessage(summary) }
+            updateCorner()
+        }
+    }
+
+    private func showMessage(_ summary: CopySummary) {
+        messageTask?.cancel()
+        photoView.message.text = summary.text
+        photoView.message.isError = summary.isError
+        photoView.message.isHidden = false
+        errorShowing = summary.isError
+        guard !summary.isError else { return }
+        messageTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            self?.photoView.message.isHidden = true
+        }
+    }
+
+    private func hideMessage() {
+        errorShowing = false
+        photoView.message.isHidden = true
+    }
+}
+
+/// Opens full screen from the browser and returns to it.
+@MainActor
+final class FullScreenPresenter {
+    static let shared = FullScreenPresenter()
+    private var controller: FullScreenController?
+
+    func attach(to model: AppModel) {
+        model.openFullScreen = { [weak self, weak model] index in
+            guard let self, let model else { return }
+            self.present(model: model, index: index)
+        }
+    }
+
+    private func present(model: AppModel, index: Int) {
+        guard controller == nil, !model.files.isEmpty else { return }
+        let browser = NSApp.keyWindow
+        let screen = browser?.screen ?? NSScreen.main ?? NSScreen.screens[0]
+        let controller = FullScreenController(model: model, files: model.files, startIndex: index, screen: screen)
+        controller.onExit = { [weak self, weak browser, weak model] last in
+            model?.fullScreenClosed(at: last)
+            self?.controller = nil
+            browser?.makeKeyAndOrderFront(nil)
+        }
+        self.controller = controller
+        controller.show()
+    }
+}
+
+/// Measures the time from key press to photo on screen. Only active when
+/// the CULLER_LATENCY_LOG environment variable names a file (for testing).
+/// CULLER_SELFTEST=<seconds> also simulates a held → key at 30 presses/s.
+@MainActor
+final class LatencyLog {
+    private let path = ProcessInfo.processInfo.environment["CULLER_LATENCY_LOG"]
+    private var samples: [TimeInterval] = []
+    private var blanks = 0
+    private var timer: Timer?
+
+    func record(_ seconds: TimeInterval, blank: Bool) {
+        guard path != nil else { return }
+        samples.append(seconds)
+        if blank { blanks += 1 }
+    }
+
+    func startSelfTestIfRequested(_ controller: FullScreenController) {
+        guard path != nil, let seconds = ProcessInfo.processInfo.environment["CULLER_SELFTEST"].flatMap(Double.init) else { return }
+        let end = Date().addingTimeInterval(seconds)
+        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak controller] timer in
+            MainActor.assumeIsolated {
+                guard let controller, Date() < end else {
+                    timer.invalidate()
+                    controller?.exit()
+                    return
+                }
+                controller.perform(.next, eventTime: ProcessInfo.processInfo.systemUptime)
+            }
+        }
+    }
+
+    func finish() {
+        timer?.invalidate()
+        guard let path, !samples.isEmpty else { return }
+        let sorted = samples.sorted()
+        let ms = { (s: TimeInterval) in String(format: "%.1f", s * 1000) }
+        let maxAt = samples.firstIndex(of: sorted.last!) ?? -1
+        let slow = samples.enumerated().filter { $0.element > 0.030 }.map { "\($0.offset):\(ms($0.element))" }.joined(separator: ",")
+        let line = "photos=\(samples.count) blank=\(blanks) max_ms=\(ms(sorted.last!)) max_at=\(maxAt) slow=[\(slow)] p95_ms=\(ms(sorted[Int(Double(sorted.count - 1) * 0.95)])) median_ms=\(ms(sorted[sorted.count / 2]))\n"
+        if let handle = FileHandle(forWritingAtPath: path) {
+            handle.seekToEndOfFile()
+            handle.write(Data(line.utf8))
+            try? handle.close()
+        } else {
+            try? line.write(toFile: path, atomically: true, encoding: .utf8)
+        }
+        samples = []
+        blanks = 0
+    }
+}

@@ -11,6 +11,7 @@ struct CullerApp: App {
                 .environmentObject(model)
                 .frame(minWidth: 900, minHeight: 600)
                 .onAppear {
+                    FullScreenPresenter.shared.attach(to: model)
                     model.start()
                 }
         }
