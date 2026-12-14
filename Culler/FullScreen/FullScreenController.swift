@@ -77,11 +77,13 @@ final class FullScreenController: NSWindowController {
         latency.startSelfTestIfRequested(self)
     }
 
+    /// Back to the thumbnails (Esc or the ✕), with the photo shown last selected.
     func exit() {
         guard !isClosed else { return }
         isClosed = true
         messageTask?.cancel()
         zoomState.task?.cancel()
+        photoView.hideCloseButton()
         NSApp.presentationOptions = []
         window?.orderOut(nil)
         latency.finish()
@@ -220,6 +222,7 @@ final class FullScreenController: NSWindowController {
     private func updateInfoPanel(prefetch: [PhotoFile]) {
         let visible = infoPinned || infoHovering
         photoView.infoPanel.isHidden = !visible
+        photoView.setCloseInset(visible ? InfoPanel.width : 0)
         guard visible, let file = currentFile else { return }
         photoView.infoPanel.isPinned = infoPinned
         photoView.infoPanel.show(infos[file.url], fileName: file.name)

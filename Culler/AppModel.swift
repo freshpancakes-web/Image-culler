@@ -296,6 +296,7 @@ final class AppModel: ObservableObject {
 
     /// Called when full screen closes: select the photo it ended on.
     func fullScreenClosed(at index: Int) {
+        focus = .grid   // arrows carry on from this photo
         select(index: index)
         updateCopied()
     }

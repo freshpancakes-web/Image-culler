@@ -12,6 +12,10 @@ final class PhotoView: NSView {
     /// Shown while the full-resolution image for 100% zoom is loading.
     let spinner = NSProgressIndicator()
     let infoPanel = InfoPanel()
+    /// ✕ in the top-right corner: back to the thumbnails (same as Esc).
+    let closeButton = NSButton()
+    private var closeTrailing: NSLayoutConstraint!
+    private var closeHideTask: Task<Void, Never>?
     private var wheelSum: CGFloat = 0
     private var noticeX: NSLayoutConstraint!
     private var messageX: NSLayoutConstraint!
@@ -34,15 +38,32 @@ final class PhotoView: NSView {
         spinner.controlSize = .small
         spinner.isDisplayedWhenStopped = false
         spinner.appearance = NSAppearance(named: .darkAqua)
-        for sub in [notice, corner, message, spinner, infoPanel] as [NSView] {
+        closeButton.image = NSImage(systemSymbolName: "xmark", accessibilityDescription: "Back to thumbnails")?
+            .withSymbolConfiguration(.init(pointSize: 14, weight: .semibold))
+        closeButton.isBordered = false
+        closeButton.contentTintColor = .white
+        closeButton.refusesFirstResponder = true   // the keys stay with the photo
+        closeButton.toolTip = "Back to thumbnails (Esc)"
+        closeButton.wantsLayer = true
+        closeButton.layer?.cornerRadius = 18
+        closeButton.layer?.backgroundColor = NSColor.black.withAlphaComponent(0.55).cgColor
+        closeButton.target = self
+        closeButton.action = #selector(closeClicked)
+        closeButton.alphaValue = 0
+        closeButton.isHidden = true
+        for sub in [notice, corner, message, spinner, infoPanel, closeButton] as [NSView] {
             sub.translatesAutoresizingMaskIntoConstraints = false
             addSubview(sub)
         }
         noticeX = notice.centerXAnchor.constraint(equalTo: centerXAnchor)
         messageX = message.centerXAnchor.constraint(equalTo: centerXAnchor)
-        spinnerTrailing = spinner.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20)
+        spinnerTrailing = spinner.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -64)
+        closeTrailing = closeButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16)
         NSLayoutConstraint.activate([
-            noticeX, messageX, spinnerTrailing,
+            noticeX, messageX, spinnerTrailing, closeTrailing,
+            closeButton.topAnchor.constraint(equalTo: topAnchor, constant: 16),
+            closeButton.widthAnchor.constraint(equalToConstant: 36),
+            closeButton.heightAnchor.constraint(equalToConstant: 36),
             notice.centerYAnchor.constraint(equalTo: centerYAnchor),
             infoPanel.topAnchor.constraint(equalTo: topAnchor),
             infoPanel.bottomAnchor.constraint(equalTo: bottomAnchor),
@@ -53,7 +74,7 @@ final class PhotoView: NSView {
             corner.widthAnchor.constraint(lessThanOrEqualToConstant: 520),
             message.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -60),
             message.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.8),
-            spinner.topAnchor.constraint(equalTo: topAnchor, constant: 20),
+            spinner.centerYAnchor.constraint(equalTo: closeButton.centerYAnchor),
         ])
         message.isHidden = true
         infoPanel.isHidden = true
@@ -63,7 +84,45 @@ final class PhotoView: NSView {
     func setRightInset(_ inset: CGFloat) {
         noticeX.constant = -inset / 2
         messageX.constant = -inset / 2
-        spinnerTrailing.constant = -20 - inset
+        spinnerTrailing.constant = -64 - inset
+    }
+
+    /// Keeps the ✕ left of the info panel whenever the panel is showing.
+    func setCloseInset(_ inset: CGFloat) {
+        closeTrailing.constant = -16 - inset
+    }
+
+    /// Shows the ✕ while the mouse moves; it fades out after 2 s of no movement.
+    func revealCloseButton() {
+        closeButton.isHidden = false
+        closeButton.animator().alphaValue = 1
+        closeHideTask?.cancel()
+        closeHideTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard let self, !Task.isCancelled else { return }
+            // Keep it while the pointer is on it.
+            if let window = self.window {
+                let point = self.closeButton.convert(window.mouseLocationOutsideOfEventStream, from: nil)
+                if self.closeButton.bounds.contains(point) { return self.revealCloseButton() }
+            }
+            NSAnimationContext.runAnimationGroup({ $0.duration = 0.3; self.closeButton.animator().alphaValue = 0 },
+                                                completionHandler: {
+                // Faded out: hidden, so a click in that corner zooms as usual.
+                MainActor.assumeIsolated {
+                    if self.closeButton.alphaValue == 0 { self.closeButton.isHidden = true }
+                }
+            })
+        }
+    }
+
+    func hideCloseButton() {
+        closeHideTask?.cancel()
+        closeButton.alphaValue = 0
+        closeButton.isHidden = true
+    }
+
+    @objc private func closeClicked() {
+        controller?.perform(.exitFullScreen)
     }
 
     override func updateTrackingAreas() {
@@ -74,6 +133,7 @@ final class PhotoView: NSView {
     }
 
     override func mouseMoved(with event: NSEvent) {
+        revealCloseButton()
         controller?.mouseMoved(to: convert(event.locationInWindow, from: nil))
     }
 
@@ -100,6 +160,7 @@ final class PhotoView: NSView {
         // Holding C or Z must not copy/zoom again and again; arrows may repeat.
         if event.isARepeat, case .character = press.key { return }
         NSCursor.setHiddenUntilMouseMoves(true)
+        hideCloseButton()
         controller.handle(press, eventTime: event.timestamp)
     }
 
