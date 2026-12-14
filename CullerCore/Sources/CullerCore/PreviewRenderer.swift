@@ -70,22 +70,23 @@ public struct ImageIOPreviewRenderer: PreviewRendering {
         ]
         return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
     }
+}
 
-    private func developRaw(_ url: URL, longSide: Int) -> CGImage? {
-        guard let filter = CIRAWFilter(imageURL: url) else { return nil }
-        let native = filter.nativeSize
-        let nativeLong = max(native.width, native.height)
-        guard nativeLong > 0 else { return nil }
-        filter.scaleFactor = Float(CGFloat(longSide) / nativeLong)
-        guard let output = filter.outputImage else { return nil }
-        guard let image = sharedCIContext.createCGImage(output, from: output.extent.integral,
-                                                        format: .RGBA8, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)) else { return nil }
-        // Core Image may land a pixel off the requested size; make it exact.
-        if max(image.width, image.height) != longSide {
-            return resized(image, longSide: longSide)
-        }
-        return image
-    }
+/// Develops a RAW file with Core Image so its long side is `longSide` pixels
+/// (upright, sRGB). Used for small-preview cameras and for 100% zoom.
+func developRaw(_ url: URL, longSide: Int) -> CGImage? {
+    guard let filter = CIRAWFilter(imageURL: url) else { return nil }
+    let native = filter.nativeSize
+    let nativeLong = max(native.width, native.height)
+    guard nativeLong > 0 else { return nil }
+    filter.scaleFactor = Float(CGFloat(longSide) / nativeLong)
+    guard let output = filter.outputImage,
+          let image = sharedCIContext.createCGImage(output, from: output.extent.integral, format: .RGBA8,
+                                                    colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
+    else { return nil }
+    // Core Image may land a pixel off the requested size; make it exact.
+    guard max(image.width, image.height) != longSide else { return image }
+    return resized(image, longSide: longSide) ?? image
 }
 
 /// Scales `image` so its long side is `longSide`, keeping the aspect ratio.

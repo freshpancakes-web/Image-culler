@@ -388,19 +388,12 @@ final class LatencyLog {
 
     func finish() {
         timer?.invalidate()
-        guard let path, !samples.isEmpty else { return }
+        guard path != nil, !samples.isEmpty else { return }
         let sorted = samples.sorted()
         let ms = { (s: TimeInterval) in String(format: "%.1f", s * 1000) }
         let maxAt = samples.firstIndex(of: sorted.last!) ?? -1
         let slow = samples.enumerated().filter { $0.element > 0.030 }.map { "\($0.offset):\(ms($0.element))" }.joined(separator: ",")
-        let line = "photos=\(samples.count) blank=\(blanks) max_ms=\(ms(sorted.last!)) max_at=\(maxAt) slow=[\(slow)] p95_ms=\(ms(sorted[Int(Double(sorted.count - 1) * 0.95)])) median_ms=\(ms(sorted[sorted.count / 2]))\n"
-        if let handle = FileHandle(forWritingAtPath: path) {
-            handle.seekToEndOfFile()
-            handle.write(Data(line.utf8))
-            try? handle.close()
-        } else {
-            try? line.write(toFile: path, atomically: true, encoding: .utf8)
-        }
+        AppModel.logTiming("photos=\(samples.count) blank=\(blanks) max_ms=\(ms(sorted.last!)) max_at=\(maxAt) slow=[\(slow)] p95_ms=\(ms(sorted[Int(Double(sorted.count - 1) * 0.95)])) median_ms=\(ms(sorted[sorted.count / 2]))")
         samples = []
         blanks = 0
     }

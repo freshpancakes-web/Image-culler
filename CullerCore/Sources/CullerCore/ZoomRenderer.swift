@@ -32,20 +32,11 @@ public actor ZoomRenderer {
         let longSide = max(width, height)
 
         if file.isRaw {
+            // Develop at the size macOS reports for the file (upright, orientation applied).
             guard let type = CGImageSourceGetType(source).flatMap({ UTType($0 as String) }),
                   type.conforms(to: .rawImage),
-                  let filter = CIRAWFilter(imageURL: file.url)
+                  let image = developRaw(file.url, longSide: longSide)
             else { throw PreviewError.unreadable(file.name) }
-            // Develop at the size macOS reports for the file (upright, orientation applied).
-            let native = max(filter.nativeSize.width, filter.nativeSize.height)
-            if native > 0 { filter.scaleFactor = Float(CGFloat(longSide) / native) }
-            guard let output = filter.outputImage,
-                  let image = sharedCIContext.createCGImage(output, from: output.extent.integral, format: .RGBA8,
-                                                            colorSpace: CGColorSpace(name: CGColorSpace.sRGB))
-            else { throw PreviewError.unreadable(file.name) }
-            if max(image.width, image.height) != longSide, let exact = resized(image, longSide: longSide) {
-                return exact
-            }
             return image
         }
 
