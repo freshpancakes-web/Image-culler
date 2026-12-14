@@ -57,6 +57,6 @@ final class CommandsTests: XCTestCase {
         XCTAssertNil(cmd(.right, .browser), "grid handles arrows itself")
         XCTAssertNil(cmd(.character("r"), .browser))
         XCTAssertNil(cmd(.character("z"), .browser))
-        XCTAssertNil(cmd(.escape, .browser))
+        XCTAssertEqual(cmd(.escape, .browser), .cancelPreparation, "Esc stops folder preparation")
     }
 }

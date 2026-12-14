@@ -10,6 +10,7 @@ public enum CullerCommand: Equatable, Sendable {
     case next, previous, first, last
     case copy, changeCopyFolder
     case toggleZoom, exitFullScreen, exitZoom, openFullScreen, refresh
+    case cancelPreparation
     case panLeft, panRight, panUp, panDown
 }
 
@@ -86,6 +87,7 @@ public enum Commands {
 
         // Browser
         Binding(key: KeyPress(.character("r"), command: true), contexts: browser, command: .refresh),
+        Binding(key: KeyPress(.escape), contexts: browser, command: .cancelPreparation),
     ]
 
     public static func command(for press: KeyPress, in context: ViewContext) -> CullerCommand? {
