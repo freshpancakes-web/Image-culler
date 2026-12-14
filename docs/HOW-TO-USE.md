@@ -64,7 +64,8 @@ While zoomed, drag with the mouse, use the arrow keys or scroll to move around.
 Culler has four zoom levels besides fit-to-screen: **1:4**, **1:2**, **1:1** and **2:1**. At 1:1 one pixel of the photo is one pixel of the screen, the usual way to check focus and sharpness; 2:1 enlarges further, 1:2 and 1:4 show more of the photo at once.
 
 - **Z** or a click zooms to your chosen level (1:1 to start with) and back to fit.
-- **+** and **−** (or a trackpad pinch) step one level in or out, keeping the middle of the screen where it is. **−** from the smallest level goes back to fit, and **0** goes straight back to fit.
+- **+** and **−** step one level in or out, keeping the middle of the screen where it is. **−** from the smallest level goes back to fit, and **0** goes straight back to fit.
+- **Pinch** on the trackpad zooms smoothly, like a phone's photo gallery: any size from fit up to 4:1 (400%), and the spot under your fingers stays under your fingers. Pinching all the way in goes back to fit. Between levels the label shows a percentage, e.g. "73%". After a pinch, **+** / **−** jump to the next fixed level (e.g. from 73% to 1:1 or 1:2), and the level menu still takes you to exactly 1:1 at any time.
 - The current level (e.g. "1:1") shows just above the small navigator picture. **Click it** for a menu of the levels. The last line, "Z zooms to …", makes the current level the one Z and a click use from now on. Culler remembers it, even after you quit.
 - Levels that would not show the photo any bigger than fit-to-screen are skipped (greyed out in the menu). On a MacBook screen, a 20-megapixel photo fits at about half size, so 1:2 looks the same as fit and is skipped; with bigger files or a larger screen it appears.
 

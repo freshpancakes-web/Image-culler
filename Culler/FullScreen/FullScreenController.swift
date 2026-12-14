@@ -79,6 +79,26 @@ final class FullScreenController: NSWindowController {
         layoutForInfoPanel()
         display()
         latency.startSelfTestIfRequested(self)
+        startPinchTestIfRequested()
+    }
+
+    /// Test hook: CULLER_PINCHTEST=<magnification per step, e.g. 0.03> pinches in
+    /// 40 small steps around a point a third of the way across the screen,
+    /// waits 10 s, then pinches back out to fit (what the trackpad sends).
+    private func startPinchTestIfRequested() {
+        guard let step = ProcessInfo.processInfo.environment["CULLER_PINCHTEST"].flatMap(Double.init) else { return }
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            for (steps, sign) in [(40, 1.0), (80, -1.0)] {
+                for _ in 0..<steps {
+                    guard let self, !self.isClosed else { return }
+                    let b = self.photoView.bounds
+                    self.pinch(by: CGFloat(step * sign), at: CGPoint(x: b.width / 3, y: b.height / 3))
+                    try? await Task.sleep(for: .milliseconds(33))
+                }
+                try? await Task.sleep(for: .seconds(10))
+            }
+        }
     }
 
     /// Back to the thumbnails (Esc or the ✕), with the photo shown last selected.

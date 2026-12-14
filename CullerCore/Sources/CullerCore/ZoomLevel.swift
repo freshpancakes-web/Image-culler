@@ -25,6 +25,17 @@ public enum ZoomLevel: Int, CaseIterable, Comparable, Sendable {
     }
 
     public static func < (a: ZoomLevel, b: ZoomLevel) -> Bool { a.rawValue < b.rawValue }
+
+    /// The level at exactly this scale, if any (a pinch usually lands between levels).
+    public init?(scale: CGFloat) {
+        guard let level = Self.allCases.first(where: { abs($0.scale - scale) < 0.0005 }) else { return nil }
+        self = level
+    }
+
+    /// "1:1" on a level, otherwise a percentage such as "73%".
+    public static func label(forScale scale: CGFloat) -> String {
+        ZoomLevel(scale: scale)?.label ?? "\(Int((scale * 100).rounded()))%"
+    }
 }
 
 /// Which zoom levels make sense for one photo on this screen, and how
@@ -43,22 +54,33 @@ public struct ZoomLadder: Equatable, Sendable {
         ZoomLevel.allCases.filter { $0.scale > fitScale * 1.02 || $0 >= .full }
     }
 
-    public func zoomIn(from current: ZoomLevel?) -> ZoomLevel {
-        let all = levels
-        guard let current else { return all[0] }
-        return all.first { $0 > current } ?? all[all.count - 1]
+    /// The biggest scale a pinch can reach (4:1).
+    public static let maxScale: CGFloat = 4
+
+    /// The next fixed level above `scale` (nil = fit), or nil when already at
+    /// or above the biggest level (+ then does nothing).
+    public func zoomIn(from scale: CGFloat?) -> ZoomLevel? {
+        guard let scale else { return levels[0] }
+        return levels.first { $0.scale > scale * 1.01 }
     }
 
-    /// The next smaller level, or nil (fit) below the smallest.
-    public func zoomOut(from current: ZoomLevel?) -> ZoomLevel? {
-        guard let current else { return nil }
-        return levels.last { $0 < current }
+    /// The next fixed level below `scale`, or nil (fit) below the smallest.
+    public func zoomOut(from scale: CGFloat?) -> ZoomLevel? {
+        guard let scale else { return nil }
+        return levels.last { $0.scale < scale * 0.99 }
     }
 
     /// Where Z goes: the preferred level, or the smallest useful one if the
     /// preferred level would not be bigger than fit for this photo.
     public func target(preferred: ZoomLevel) -> ZoomLevel {
-        levels.contains(preferred) ? preferred : zoomIn(from: preferred)
+        levels.contains(preferred) ? preferred : (zoomIn(from: preferred.scale) ?? levels[levels.count - 1])
+    }
+
+    /// A pinch: the scale grows with the fingers (`magnification` 0.1 = 10%
+    /// bigger), from fit (nil) up to 4:1. Nil means back at fit.
+    public func pinched(from scale: CGFloat?, by magnification: CGFloat) -> CGFloat? {
+        let new = min((scale ?? fitScale) * (1 + magnification), Self.maxScale)
+        return new > fitScale * 1.001 ? new : nil
     }
 }
 

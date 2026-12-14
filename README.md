@@ -51,7 +51,7 @@ It leaves out libraries, catalogues and editing. It's a fast viewer with a copy 
 - ⚡ **Instant flipping.** Every photo's preview is prepared once, when you open the folder. After that, the next photo appears in about 13 ms, with no blank frames even when you hold down →.
 - 📷 **RAW from all the big brands.** Supports Nikon, Canon (CR2/CR3), Sony, Fujifilm, Panasonic, Olympus/OM, Pentax, DNG and more, using the RAW support built into macOS. It also opens JPEG, HEIC, PNG and TIFF.
 - ⌨️ **Sticky copy folder.** <kbd>C</kbd> copies to the remembered folder, and <kbd>Shift</kbd>+<kbd>C</kbd> picks a new one. A ✓ marks photos you've already copied. Nothing is ever overwritten.
-- 🔍 **Real 100% zoom.** <kbd>Z</kbd> or a click decodes the actual RAW at full resolution, so you can check focus properly. Zoom levels 1:4, 1:2, 1:1 and 2:1 with <kbd>+</kbd> / <kbd>−</kbd>, pinch, or a click on the level label; pick which one <kbd>Z</kbd> uses. A small navigator in the corner shows where you are in the photo (red rectangle); click or drag it to move around.
+- 🔍 **Real 100% zoom.** <kbd>Z</kbd> or a click decodes the actual RAW at full resolution, so you can check focus properly. Zoom levels 1:4, 1:2, 1:1 and 2:1 with <kbd>+</kbd> / <kbd>−</kbd> or a click on the level label (pick which one <kbd>Z</kbd> uses), and smooth pinch-to-zoom anywhere from fit to 4:1. A small navigator in the corner shows where you are in the photo (red rectangle); click or drag it to move around.
 - ℹ️ **EXIF panel.** <kbd>I</kbd> or moving the mouse to the right edge shows camera, lens, aperture, shutter, ISO and more. The photo moves aside so the panel never covers it.
 - 🗂 **FastStone-style browser.** A folder tree, thumbnail grid and preview pane, with keyboard navigation everywhere and multi-select copying.
 - 🎛 **Format filter.** Show or hide CR3, JPG, NEF and other formats with one click.
@@ -139,7 +139,7 @@ CullerCore/          Swift package with the testable logic (no UI)
                        folder preparation, copy rules, settings, EXIF,
                        keyboard command table, photo sequence, zoom,
                        zoom levels and navigator maths
-  Tests/               109 unit tests + sample RAW files (Nikon, Canon, Sony, Fuji)
+  Tests/               115 unit tests + sample RAW files (Nikon, Canon, Sony, Fuji)
 Culler/              The app: SwiftUI browser + AppKit full-screen view
   Browser/             folder tree, thumbnail grid, preview pane, filter menu
   FullScreen/          photo view, overlays, EXIF panel, zoom, navigator, memory cache

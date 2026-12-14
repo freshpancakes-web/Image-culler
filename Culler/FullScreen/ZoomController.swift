@@ -5,10 +5,15 @@ import ImageIO
 /// Where the zoomed image sits.
 struct ZoomState {
     let renderer = ZoomRenderer()
-    /// The current zoom level; nil while the photo is fitted to the screen.
-    var level: ZoomLevel?
+    /// The current scale (photo pixels → screen pixels); nil while the photo
+    /// is fitted to the screen. Keys and Z use fixed levels, a pinch any scale.
+    var scale: CGFloat?
+    /// The fixed level the scale is exactly on, if any.
+    var level: ZoomLevel? { scale.flatMap { ZoomLevel(scale: $0) } }
     /// The photo at 1:1 (one photo pixel per screen pixel), in points.
     var fullSize: CGSize = .zero
+    /// Which photo `fullSize` belongs to (read once, not on every pinch step).
+    var fullSizeOf: URL?
     /// The photo at the current level, in points.
     var size: CGSize = .zero
     /// Top-left corner of the image, in view coordinates (y down).
@@ -18,7 +23,7 @@ struct ZoomState {
 
 /// Zoom levels (1:4, 1:2, 1:1, 2:1). Z or a click toggles between fit and
 /// the preferred level, centred on the click point (or the middle for Z);
-/// + / − step through the levels. The preview is shown enlarged at once and
+/// + / − step through the levels; a pinch zooms freely from fit to 4:1. The preview is shown enlarged at once and
 /// replaced by the real full-resolution image as soon as it is decoded.
 extension FullScreenController {
     func toggleZoom(at point: CGPoint?) {
@@ -30,17 +35,27 @@ extension FullScreenController {
         setZoom(ladder.target(preferred: model.settings.zoomLevel), at: point)
     }
 
-    /// One level bigger, around `point` (pinch) or the middle of the screen (keys).
-    func zoomIn(at point: CGPoint? = nil) {
-        guard let ladder = zoomLadder() else { return }
-        setZoom(ladder.zoomIn(from: zoomState.level), at: point)
+    /// The next fixed level up (+), around the middle of the screen.
+    func zoomIn() {
+        guard let ladder = zoomLadder(), let level = ladder.zoomIn(from: zoomState.scale) else { return }
+        setZoom(level, at: nil)
     }
 
-    /// One level smaller; below the smallest level, back to fit.
-    func zoomOut(at point: CGPoint? = nil) {
+    /// The next fixed level down (−); below the smallest level, back to fit.
+    func zoomOut() {
         guard isZoomed, let ladder = zoomLadder() else { return }
-        if let level = ladder.zoomOut(from: zoomState.level) {
-            setZoom(level, at: point)
+        if let level = ladder.zoomOut(from: zoomState.scale) {
+            setZoom(level, at: nil)
+        } else {
+            exitZoom()
+        }
+    }
+
+    /// Trackpad pinch: any scale from fit to 4:1, keeping the spot under the fingers in place.
+    func pinch(by magnification: CGFloat, at point: CGPoint) {
+        guard let ladder = zoomLadder() else { return }
+        if let scale = ladder.pinched(from: zoomState.scale, by: magnification) {
+            setScale(scale, at: point)
         } else {
             exitZoom()
         }
@@ -49,21 +64,31 @@ extension FullScreenController {
     /// The useful levels for the current photo (those bigger than fit). Also
     /// notes the photo's 1:1 size. Nil while there is no photo on screen.
     func zoomLadder() -> ZoomLadder? {
-        guard let file = currentFile, photoView.imageLayer.contents != nil,
-              let pixels = Self.uprightPixelSize(of: file) else { return nil }
-        let scale = window?.backingScaleFactor ?? 2
-        let full = CGSize(width: pixels.width / scale, height: pixels.height / scale)
+        guard let file = currentFile, photoView.imageLayer.contents != nil else { return nil }
+        if zoomState.fullSizeOf == file.url {
+            let full = zoomState.fullSize, area = photoArea.size
+            return ZoomLadder(fitScale: min(area.width / full.width, area.height / full.height))
+        }
+        guard let pixels = Self.uprightPixelSize(of: file) else { return nil }
+        let backing = window?.backingScaleFactor ?? 2
+        let full = CGSize(width: pixels.width / backing, height: pixels.height / backing)
         guard full.width > 0, full.height > 0 else { return nil }
         zoomState.fullSize = full
+        zoomState.fullSizeOf = file.url
         let area = photoArea.size
         return ZoomLadder(fitScale: min(area.width / full.width, area.height / full.height))
     }
 
     func setZoom(_ level: ZoomLevel, at point: CGPoint?) {
+        setScale(level.scale, at: point)
+    }
+
+    /// Shows the photo at `scale`, around `point` (or the middle of the screen).
+    func setScale(_ scale: CGFloat, at point: CGPoint?) {
         guard let file = currentFile, zoomLadder() != nil else { return }
         let bounds = photoArea
         let anchor = point ?? CGPoint(x: bounds.midX, y: bounds.midY)
-        let size = CGSize(width: zoomState.fullSize.width * level.scale, height: zoomState.fullSize.height * level.scale)
+        let size = CGSize(width: zoomState.fullSize.width * scale, height: zoomState.fullSize.height * scale)
         let wasZoomed = isZoomed
 
         if wasZoomed {
@@ -78,7 +103,7 @@ extension FullScreenController {
             zoomState.origin = CGPoint(x: anchor.x - u * size.width, y: anchor.y - v * size.height)
         }
         isZoomed = true
-        zoomState.level = level
+        zoomState.scale = scale
         zoomState.size = size
         clampAndApplyZoom()
         guard !wasZoomed else { return }
@@ -102,7 +127,9 @@ extension FullScreenController {
     // MARK: Level menu (click on the level label)
 
     func showZoomMenu(from view: NSView) {
-        guard isZoomed, let ladder = zoomLadder(), let current = zoomState.level else { return }
+        guard isZoomed, let ladder = zoomLadder() else { return }
+        // Nil after a pinch that stopped between levels.
+        let current = zoomState.level
         let menu = NSMenu()
         menu.autoenablesItems = false
         var currentItem: NSMenuItem?
@@ -121,11 +148,13 @@ extension FullScreenController {
         menu.addItem(fit)
         menu.addItem(.separator())
         let preferred = model.settings.zoomLevel
-        let makeDefault = NSMenuItem(title: "Z zooms to \(current.label)", action: #selector(zoomMenuMakeDefault(_:)),
+        let shown = current ?? preferred
+        let makeDefault = NSMenuItem(title: "Z zooms to \(shown.label)", action: #selector(zoomMenuMakeDefault(_:)),
                                      keyEquivalent: "")
         makeDefault.target = self
-        makeDefault.tag = current.rawValue
-        makeDefault.state = preferred == current ? .on : .off
+        makeDefault.tag = shown.rawValue
+        makeDefault.state = preferred == shown ? .on : .off
+        makeDefault.isEnabled = current != nil
         menu.addItem(makeDefault)
         menu.popUp(positioning: currentItem, at: .zero, in: view)
     }
@@ -143,7 +172,7 @@ extension FullScreenController {
         guard isZoomed else { return }
         zoomState.task?.cancel()
         isZoomed = false
-        zoomState.level = nil
+        zoomState.scale = nil
         photoView.spinner.stopAnimation(nil)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -212,7 +241,7 @@ extension FullScreenController {
         view.isHidden = false
 
         // The level ("1:1") just above the navigator's right end; click it for the level menu.
-        label.text = zoomState.level?.label ?? ""
+        label.text = zoomState.scale.map { ZoomLevel.label(forScale: $0) } ?? ""
         let labelSize = label.fittingSize
         label.frame = CGRect(x: view.frame.maxX - labelSize.width, y: view.frame.minY - 6 - labelSize.height,
                              width: labelSize.width, height: labelSize.height)

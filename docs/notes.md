@@ -36,6 +36,8 @@ open --env CULLER_LATENCY_LOG=/tmp/culler.log --env CULLER_SELFTEST=5 /Applicati
 
 `CULLER_LATENCY_LOG` records key-to-photo times when full screen closes and the preparation time of each folder. `CULLER_SELFTEST=<seconds>` presses → 30 times a second as soon as full screen opens, then closes it.
 
+`CULLER_PINCHTEST=0.03` simulates a trackpad pinch when full screen opens: 40 steps of 3% in around a point a third of the way across the screen, a 10 s pause, then pinching back out to fit (works on its own, without `CULLER_LATENCY_LOG`).
+
 ## Building
 
 ```bash

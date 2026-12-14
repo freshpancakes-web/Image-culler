@@ -21,7 +21,6 @@ final class PhotoView: NSView {
     private var closeTop: NSLayoutConstraint!
     private var closeHideTask: Task<Void, Never>?
     private var wheelSum: CGFloat = 0
-    private var pinchSum: CGFloat = 0
     private var noticeX: NSLayoutConstraint!
     private var messageX: NSLayoutConstraint!
     private var spinnerTrailing: NSLayoutConstraint!
@@ -198,19 +197,9 @@ final class PhotoView: NSView {
         }
     }
 
-    /// Trackpad pinch: one zoom level per pinch step, around the pointer.
+    /// Trackpad pinch: zooms smoothly with the fingers (fit … 4:1), around the pointer.
     override func magnify(with event: NSEvent) {
-        guard let controller else { return }
-        if event.phase == .began { pinchSum = 0 }
-        pinchSum += event.magnification
-        let point = convert(event.locationInWindow, from: nil)
-        if pinchSum > 0.25 {
-            pinchSum = 0
-            controller.zoomIn(at: point)
-        } else if pinchSum < -0.25 {
-            pinchSum = 0
-            controller.zoomOut(at: point)
-        }
+        controller?.pinch(by: event.magnification, at: convert(event.locationInWindow, from: nil))
     }
 
     override func mouseUp(with event: NSEvent) {
