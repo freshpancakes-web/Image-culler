@@ -101,4 +101,20 @@ final class CommandsTests: XCTestCase {
         XCTAssertNil(cmd(.character("i"), .browser))
         XCTAssertNil(cmd(.character("i"), .folders))
     }
+
+    func testZoomLevelKeys() {
+        for context in [ViewContext.fullScreen, .zoomed] {
+            XCTAssertEqual(cmd(.character("="), context), .zoomIn, "\(context)")
+            XCTAssertEqual(cmd(.character("+"), context), .zoomIn)
+            XCTAssertEqual(cmd(.character("+"), shift: true, context), .zoomIn, "+ is Shift+= on many keyboards")
+            XCTAssertEqual(cmd(.character("="), command: true, context), .zoomIn, "Cmd+= like other Mac apps")
+            XCTAssertEqual(cmd(.character("-"), context), .zoomOut)
+            XCTAssertEqual(cmd(.character("-"), command: true, context), .zoomOut)
+        }
+        XCTAssertEqual(cmd(.character("0"), .zoomed), .exitZoom, "0 goes back to fit")
+        XCTAssertEqual(cmd(.character("0"), command: true, .zoomed), .exitZoom)
+        XCTAssertNil(cmd(.character("0"), .fullScreen))
+        XCTAssertNil(cmd(.character("="), .browser))
+        XCTAssertNil(cmd(.character("-"), .folders))
+    }
 }

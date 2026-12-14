@@ -21,6 +21,11 @@ extension KeyPress {
         case 53: key = .escape
         case 36, 76: key = .enter
         case 48: key = .tab
+        // Zoom keys by position, so they work with any keyboard layout (e.g. Lithuanian).
+        case 24: key = .character("=")
+        case 27, 78: key = .character("-")
+        case 29, 82: key = .character("0")
+        case 69: key = .character("+")
         default:
             guard let char = event.charactersIgnoringModifiers?.first else { return nil }
             key = .character(char)

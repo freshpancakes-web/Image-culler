@@ -55,6 +55,7 @@ final class FullScreenController: NSWindowController {
         super.init(window: window)
         photoView.controller = self
         photoView.navigator.controller = self
+        photoView.zoomLabel.controller = self
         memory.onLoaded = { [weak self] file in
             guard let self, self.currentFile == file, !self.isZoomed else { return }
             self.display()
@@ -117,6 +118,8 @@ final class FullScreenController: NSWindowController {
         case .panUp: pan(dx: 0, dy: -panStep)
         case .panDown: pan(dx: 0, dy: panStep)
         case .toggleInfo: toggleInfo()
+        case .zoomIn: zoomIn()
+        case .zoomOut: zoomOut()
         case .openFullScreen, .refresh, .cancelPreparation, .switchFocus,
              .folderUp, .folderDown, .folderExpand, .folderCollapse, .openFolder: break
         }

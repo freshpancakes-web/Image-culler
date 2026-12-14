@@ -30,7 +30,9 @@ The first time you open a folder on your Desktop, in Documents, in Downloads or 
 | Return or double-click | Open full screen | – |
 | C | Copy the selected photos | Copy this photo |
 | Shift+C | Choose a different copy folder, then copy | Same |
-| Z or click | – | Zoom to 100% (actual pixels) and back |
+| Z or click | – | Zoom in (to 1:1 unless you chose another level) and back |
+| + / − (also with Cmd) | – | Zoom in / out one level: fit, 1:4, 1:2, 1:1, 2:1 |
+| 0 | – | Back to fit while zoomed |
 | I | – | Show or hide the photo info panel (camera settings) |
 | Esc | Stop preparing | Leave zoom, then leave full screen |
 | Home / End | First / last photo | First / last photo |
@@ -56,6 +58,15 @@ Press **Tab** to move the keys from the thumbnails to the folder list on the lef
 In the thumbnails, Shift-click selects a range and Cmd-click adds or removes single photos. **C** then copies all of them and tells you how many ("Copied 12 to Keepers").
 
 While zoomed, drag with the mouse, use the arrow keys or scroll to move around.
+
+### Zoom levels
+
+Culler has four zoom levels besides fit-to-screen: **1:4**, **1:2**, **1:1** and **2:1**. At 1:1 one pixel of the photo is one pixel of the screen, the usual way to check focus and sharpness; 2:1 enlarges further, 1:2 and 1:4 show more of the photo at once.
+
+- **Z** or a click zooms to your chosen level (1:1 to start with) and back to fit.
+- **+** and **−** (or a trackpad pinch) step one level in or out, keeping the middle of the screen where it is. **−** from the smallest level goes back to fit, and **0** goes straight back to fit.
+- The current level (e.g. "1:1") shows just above the small navigator picture. **Click it** for a menu of the levels. The last line, "Z zooms to …", makes the current level the one Z and a click use from now on. Culler remembers it, even after you quit.
+- Levels that would not show the photo any bigger than fit-to-screen are skipped (greyed out in the menu). On a MacBook screen, a 20-megapixel photo fits at about half size, so 1:2 looks the same as fit and is skipped; with bigger files or a larger screen it appears.
 
 A small picture of the whole photo appears in the bottom-right corner while zoomed, with a **red rectangle** showing which part you're looking at. It follows you as you move around. Click anywhere in it to jump to that spot, or drag the red rectangle to move around the photo. Clicking it never zooms out. It disappears when you leave zoom, and sits to the left of the photo info panel when that is open.
 

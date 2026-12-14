@@ -16,6 +16,7 @@ public enum CullerCommand: Equatable, Sendable {
     case folderUp, folderDown, folderExpand, folderCollapse, openFolder
     case switchFocus
     case toggleInfo
+    case zoomIn, zoomOut
 }
 
 /// A key (or mouse wheel step) with its modifier keys.
@@ -57,6 +58,7 @@ public enum Commands {
     private static let window: Set<ViewContext> = [.browser, .folders]
     private static let full: Set<ViewContext> = [.fullScreen]
     private static let zoom: Set<ViewContext> = [.zoomed]
+    private static let fullOrZoom: Set<ViewContext> = [.fullScreen, .zoomed]
     private static let anywhere: Set<ViewContext> = [.browser, .folders, .fullScreen, .zoomed]
 
     private static let table: [Binding] = [
@@ -89,6 +91,18 @@ public enum Commands {
         Binding(key: KeyPress(.right), contexts: zoom, command: .panRight),
         Binding(key: KeyPress(.up), contexts: zoom, command: .panUp),
         Binding(key: KeyPress(.down), contexts: zoom, command: .panDown),
+        // Zoom levels (fit, 1:4, 1:2, 1:1, 2:1): + / − step, 0 back to fit; with or without Cmd.
+        // KeyInput maps those physical keys to "=", "-" and "0" whatever the keyboard layout.
+        Binding(key: KeyPress(.character("=")), contexts: fullOrZoom, command: .zoomIn),
+        Binding(key: KeyPress(.character("="), shift: true), contexts: fullOrZoom, command: .zoomIn),
+        Binding(key: KeyPress(.character("="), command: true), contexts: fullOrZoom, command: .zoomIn),
+        Binding(key: KeyPress(.character("+")), contexts: fullOrZoom, command: .zoomIn),
+        Binding(key: KeyPress(.character("+"), shift: true), contexts: fullOrZoom, command: .zoomIn),
+        Binding(key: KeyPress(.character("+"), command: true), contexts: fullOrZoom, command: .zoomIn),
+        Binding(key: KeyPress(.character("-")), contexts: fullOrZoom, command: .zoomOut),
+        Binding(key: KeyPress(.character("-"), command: true), contexts: fullOrZoom, command: .zoomOut),
+        Binding(key: KeyPress(.character("0")), contexts: zoom, command: .exitZoom),
+        Binding(key: KeyPress(.character("0"), command: true), contexts: zoom, command: .exitZoom),
 
         // Switching views
         Binding(key: KeyPress(.escape), contexts: full, command: .exitFullScreen),

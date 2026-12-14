@@ -9,6 +9,7 @@ public final class AppSettings: @unchecked Sendable {
         static let lastFolder = "lastFolder"
         static let formatFilter = "formatFilter"
         static let showInfo = "showInfo"
+        static let zoomLevel = "zoomLevel"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -40,6 +41,12 @@ public final class AppSettings: @unchecked Sendable {
     public var showInfo: Bool {
         get { defaults.bool(forKey: Key.showInfo) }
         set { defaults.set(newValue, forKey: Key.showInfo) }
+    }
+
+    /// The level Z (or a click) zooms to. 1:1 until changed.
+    public var zoomLevel: ZoomLevel {
+        get { ZoomLevel(rawValue: defaults.integer(forKey: Key.zoomLevel)) ?? .full }
+        set { defaults.set(newValue.rawValue, forKey: Key.zoomLevel) }
     }
 
     private func path(_ key: String) -> URL? {

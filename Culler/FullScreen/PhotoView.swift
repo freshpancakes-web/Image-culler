@@ -14,11 +14,14 @@ final class PhotoView: NSView {
     let infoPanel = InfoPanel()
     /// Whole-photo miniature with a red "you are here" box, while zoomed.
     let navigator = NavigatorView(frame: .zero)
+    /// The zoom level ("1:1") above the navigator; click for the level menu.
+    let zoomLabel = ZoomLevelLabel(frame: .zero)
     /// ✕ in the top-left corner (where macOS puts window controls): back to the thumbnails, like Esc.
     let closeButton = NSButton()
     private var closeTop: NSLayoutConstraint!
     private var closeHideTask: Task<Void, Never>?
     private var wheelSum: CGFloat = 0
+    private var pinchSum: CGFloat = 0
     private var noticeX: NSLayoutConstraint!
     private var messageX: NSLayoutConstraint!
     private var spinnerTrailing: NSLayoutConstraint!
@@ -83,6 +86,8 @@ final class PhotoView: NSView {
         // Placed by hand (FullScreenController.updateNavigator), under the info panel in the stacking order.
         navigator.isHidden = true
         addSubview(navigator, positioned: .below, relativeTo: infoPanel)
+        zoomLabel.isHidden = true
+        addSubview(zoomLabel, positioned: .below, relativeTo: infoPanel)
     }
 
     /// Space taken on the right by the pinned info panel: messages stay centred on the photo.
@@ -190,6 +195,21 @@ final class PhotoView: NSView {
             controller.handle(KeyPress(up ? .wheelUp : .wheelDown), eventTime: event.timestamp)
         } else if dy != 0 {
             controller.handle(KeyPress(dy > 0 ? .wheelUp : .wheelDown), eventTime: event.timestamp)
+        }
+    }
+
+    /// Trackpad pinch: one zoom level per pinch step, around the pointer.
+    override func magnify(with event: NSEvent) {
+        guard let controller else { return }
+        if event.phase == .began { pinchSum = 0 }
+        pinchSum += event.magnification
+        let point = convert(event.locationInWindow, from: nil)
+        if pinchSum > 0.25 {
+            pinchSum = 0
+            controller.zoomIn(at: point)
+        } else if pinchSum < -0.25 {
+            pinchSum = 0
+            controller.zoomOut(at: point)
         }
     }
 
