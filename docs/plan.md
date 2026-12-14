@@ -21,7 +21,7 @@
 - Full-screen memory prefetch: current + next 5 + previous 2.
 - Copy overlay visible ~1.5 s; error overlay stays until next key press.
 - Every keyboard action is defined in the single command table (`Commands.swift`). No key handling anywhere else.
-- Repo: private GitHub `freshpancakes-web/image-culler`, cloned on Alan's Mac at `~/Developer/Culler`; push `main` after every task's commit. All build/test commands run there (Remote Control session). Alan does not code: anything he must do is given as plain click-by-click steps.
+- Repo: private GitHub `freshpancakes-web/image-culler`, cloned on Alan's Mac at `"~/Desktop/Claude stuff/image-culler"`; push `main` after every task's commit. All build/test commands run there (Remote Control session). Alan does not code: anything he must do is given as plain click-by-click steps.
 
 ## Review Focus
 
@@ -72,7 +72,7 @@ Culler/
 - `public func scanFolder(_ folder: URL) throws -> [PhotoFile]` — non-recursive, skips hidden files and unsupported extensions (case-insensitive), sorted with `localizedStandardCompare` on name.
 - `public struct FormatFilter: Codable, Equatable { public var hidden: Set<String>; func apply(_: [PhotoFile]) -> [PhotoFile]; static func formats(in: [PhotoFile]) -> [String] /* sorted, unique */ }`
 
-- [ ] **Step 1: Mac preflight.** Run `xcodebuild -version` (need Xcode ≥ 16; if older, stop and tell Alan to update from the App Store), `brew --version` (if missing, give Alan the Homebrew install steps and wait), then `brew install xcodegen`, `git clone https://github.com/freshpancakes-web/image-culler ~/Developer/Culler` (private repo; already contains `docs/design.md` and `docs/plan.md`). If cloning asks for credentials, give Alan plain steps to sign in with `gh auth login` (install via `brew install gh`).
+- [ ] **Step 1: Mac preflight.** Run `xcodebuild -version` (need Xcode ≥ 16; if older, stop and tell Alan to update from the App Store), `brew --version` (if missing, give Alan the Homebrew install steps and wait), then `brew install xcodegen`, `git clone https://github.com/freshpancakes-web/image-culler "~/Desktop/Claude stuff/image-culler"` (private repo; already contains `docs/design.md` and `docs/plan.md`). If cloning asks for credentials, give Alan plain steps to sign in with `gh auth login` (install via `brew install gh`).
 - [ ] **Step 2: Write failing tests** `FolderScannerTests`: in a temp dir create `b.NEF`, `a.cr3`, `IMG_10.jpg`, `IMG_9.jpg`, `.hidden.NEF`, `notes.txt`, subfolder `sub/c.NEF` → `scanFolder` returns names `["a.cr3", "b.NEF", "IMG_9.jpg", "IMG_10.jpg"]`, exts `["CR3","NEF","JPG","JPG"]`; empty dir → `[]`. `FormatFilterTests`: hidden `["JPG"]` removes both JPGs; `formats(in:)` → `["CR3","JPG","NEF"]`; hiding all formats → `[]` (Review Focus 3).
 - [ ] **Step 3: Run** `cd CullerCore && swift test` → FAIL (symbols missing).
 - [ ] **Step 4: Implement** the four core files above and `Package.swift` (macOS 14, library `CullerCore`, test target with `resources: [.copy("Fixtures")]`). Write `project.yml`: app target `Culler`, macOS 14, arm64, bundle id `com.alan.culler`, local package dependency `CullerCore`, `ENABLE_APP_SANDBOX: NO`, `CODE_SIGN_IDENTITY: "-"`.
