@@ -1,0 +1,35 @@
+name: Culler
+options:
+  bundleIdPrefix: com.alan
+  deploymentTarget:
+    macOS: "14.0"
+packages:
+  CullerCore:
+    path: CullerCore
+settings:
+  base:
+    ARCHS: arm64
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+targets:
+  Culler:
+    type: application
+    platform: macOS
+    sources:
+      - path: Culler
+    dependencies:
+      - package: CullerCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.alan.culler
+        PRODUCT_NAME: Culler
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: NO
+        CODE_SIGN_IDENTITY: "-"
+        CODE_SIGN_STYLE: Manual
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Culler
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.photography
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
