@@ -92,4 +92,13 @@ final class CommandsTests: XCTestCase {
             }
         }
     }
+
+    func testIShowsPhotoInfo() {
+        XCTAssertEqual(cmd(.character("i"), .fullScreen), .toggleInfo)
+        XCTAssertEqual(cmd(.character("I"), .fullScreen), .toggleInfo)
+        XCTAssertEqual(cmd(.character("i"), .zoomed), .toggleInfo, "works while zoomed too")
+        XCTAssertNil(cmd(.character("i"), command: true, .fullScreen))
+        XCTAssertNil(cmd(.character("i"), .browser))
+        XCTAssertNil(cmd(.character("i"), .folders))
+    }
 }

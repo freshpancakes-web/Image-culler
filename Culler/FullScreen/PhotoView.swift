@@ -11,7 +11,11 @@ final class PhotoView: NSView {
     let notice = NSTextField(labelWithString: "")
     /// Shown while the full-resolution image for 100% zoom is loading.
     let spinner = NSProgressIndicator()
+    let infoPanel = InfoPanel()
     private var wheelSum: CGFloat = 0
+    private var noticeX: NSLayoutConstraint!
+    private var messageX: NSLayoutConstraint!
+    private var spinnerTrailing: NSLayoutConstraint!
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -30,23 +34,47 @@ final class PhotoView: NSView {
         spinner.controlSize = .small
         spinner.isDisplayedWhenStopped = false
         spinner.appearance = NSAppearance(named: .darkAqua)
-        for sub in [notice, corner, message, spinner] as [NSView] {
+        for sub in [notice, corner, message, spinner, infoPanel] as [NSView] {
             sub.translatesAutoresizingMaskIntoConstraints = false
             addSubview(sub)
         }
+        noticeX = notice.centerXAnchor.constraint(equalTo: centerXAnchor)
+        messageX = message.centerXAnchor.constraint(equalTo: centerXAnchor)
+        spinnerTrailing = spinner.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20)
         NSLayoutConstraint.activate([
-            notice.centerXAnchor.constraint(equalTo: centerXAnchor),
+            noticeX, messageX, spinnerTrailing,
             notice.centerYAnchor.constraint(equalTo: centerYAnchor),
+            infoPanel.topAnchor.constraint(equalTo: topAnchor),
+            infoPanel.bottomAnchor.constraint(equalTo: bottomAnchor),
+            infoPanel.trailingAnchor.constraint(equalTo: trailingAnchor),
+            infoPanel.widthAnchor.constraint(equalToConstant: InfoPanel.width),
             corner.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
             corner.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -16),
             corner.widthAnchor.constraint(lessThanOrEqualToConstant: 520),
-            message.centerXAnchor.constraint(equalTo: centerXAnchor),
             message.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -60),
             message.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.8),
-            spinner.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20),
             spinner.topAnchor.constraint(equalTo: topAnchor, constant: 20),
         ])
         message.isHidden = true
+        infoPanel.isHidden = true
+    }
+
+    /// Space taken on the right by the pinned info panel: messages stay centred on the photo.
+    func setRightInset(_ inset: CGFloat) {
+        noticeX.constant = -inset / 2
+        messageX.constant = -inset / 2
+        spinnerTrailing.constant = -20 - inset
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        for area in trackingAreas where area.owner === self { removeTrackingArea(area) }
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeAlways, .inVisibleRect],
+                                       owner: self, userInfo: nil))
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        controller?.mouseMoved(to: convert(event.locationInWindow, from: nil))
     }
 
     required init?(coder: NSCoder) { fatalError() }
@@ -60,7 +88,7 @@ final class PhotoView: NSView {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             imageLayer.transform = CATransform3DIdentity
-            imageLayer.frame = bounds
+            imageLayer.frame = controller?.photoArea ?? bounds
             CATransaction.commit()
         }
     }

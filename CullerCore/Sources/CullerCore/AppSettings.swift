@@ -8,6 +8,7 @@ public final class AppSettings: @unchecked Sendable {
         static let copyFolder = "copyFolder"
         static let lastFolder = "lastFolder"
         static let formatFilter = "formatFilter"
+        static let showInfo = "showInfo"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -33,6 +34,12 @@ public final class AppSettings: @unchecked Sendable {
             return filter
         }
         set { defaults.set(try? JSONEncoder().encode(newValue), forKey: Key.formatFilter) }
+    }
+
+    /// Whether the photo info panel is pinned open in full screen (I toggles it).
+    public var showInfo: Bool {
+        get { defaults.bool(forKey: Key.showInfo) }
+        set { defaults.set(newValue, forKey: Key.showInfo) }
     }
 
     private func path(_ key: String) -> URL? {

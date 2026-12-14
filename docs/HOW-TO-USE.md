@@ -31,6 +31,7 @@ The first time you open a folder on your Desktop, in Documents, in Downloads or 
 | C | Copy the selected photos | Copy this photo |
 | Shift+C | Choose a different copy folder, then copy | Same |
 | Z or click | – | Zoom to 100% (actual pixels) and back |
+| I | – | Show or hide the photo info panel (camera settings) |
 | Esc | Stop preparing | Leave zoom, then leave full screen |
 | Home / End | First / last photo | First / last photo |
 | Cmd+R | Refresh the folder (pick up new photos) | – |
@@ -55,6 +56,14 @@ Press **Tab** to move the keys from the thumbnails to the folder list on the lef
 In the thumbnails, Shift-click selects a range and Cmd-click adds or removes single photos. **C** then copies all of them and tells you how many ("Copied 12 to Keepers").
 
 While zoomed, drag with the mouse, use the arrow keys or scroll to move around.
+
+## Photo info (camera settings)
+
+In full screen, press **I** to open a panel on the right with the photo's details: file name and size, pixel size, date taken, camera, lens, focal length, aperture, shutter speed, ISO, exposure compensation, shooting mode, metering, flash, white balance, and location if the camera saved one. Details a camera didn't record are simply left out.
+
+The photo moves over to make room, so the panel never covers it. Everything keeps working while it is open: the arrow keys, C, zoom (Z or click) and moving around a zoomed photo. The panel updates with every photo. Press **I** again to close it. Culler remembers whether it was open, even after you quit.
+
+For a quick look without pressing anything, move the mouse to the right edge of the screen: the panel slides in over the photo and disappears again when you move the mouse away from it.
 
 ## Showing only some formats
 

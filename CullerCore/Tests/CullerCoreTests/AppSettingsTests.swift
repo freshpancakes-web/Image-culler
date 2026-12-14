@@ -24,4 +24,14 @@ final class AppSettingsTests: XCTestCase {
         reloaded.copyFolder = nil
         XCTAssertNil(AppSettings(defaults: defaults).copyFolder)
     }
+
+    func testPhotoInfoPanelIsRemembered() {
+        let suite = "culler-tests-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        XCTAssertFalse(AppSettings(defaults: defaults).showInfo, "hidden until I is pressed")
+        AppSettings(defaults: defaults).showInfo = true
+        XCTAssertTrue(AppSettings(defaults: UserDefaults(suiteName: suite)!).showInfo)
+    }
 }

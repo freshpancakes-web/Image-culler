@@ -29,11 +29,18 @@ final class FullScreenController: NSWindowController {
     var isZoomed = false
     var zoomState = ZoomState()
 
+    // Photo info panel: pinned with I (remembered), or shown while the mouse is at the right edge.
+    private var infoPinned: Bool
+    private var infoHovering = false
+    private var infos: [URL: PhotoInfo] = [:]
+    private var infoLoading: Set<URL> = []
+
     init(model: AppModel, files: [PhotoFile], startIndex: Int, screen: NSScreen) {
         self.model = model
         self.files = files
         self.sequence = PhotoSequence(count: files.count, index: startIndex)
         self.targetScreen = screen
+        self.infoPinned = model.settings.showInfo
         self.memory = ImageMemoryCache(cache: model.cache, maxPixel: AppModel.screenPixels())
         let window = KeyableWindow(contentRect: screen.frame, styleMask: [.borderless],
                                    backing: .buffered, defer: false)
@@ -65,6 +72,7 @@ final class FullScreenController: NSWindowController {
         window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(photoView)
         NSCursor.setHiddenUntilMouseMoves(true)
+        layoutForInfoPanel()
         display()
         latency.startSelfTestIfRequested(self)
     }
@@ -103,6 +111,7 @@ final class FullScreenController: NSWindowController {
         case .panRight: pan(dx: panStep, dy: 0)
         case .panUp: pan(dx: 0, dy: -panStep)
         case .panDown: pan(dx: 0, dy: panStep)
+        case .toggleInfo: toggleInfo()
         case .openFullScreen, .refresh, .cancelPreparation, .switchFocus,
              .folderUp, .folderDown, .folderExpand, .folderCollapse, .openFolder: break
         }
@@ -139,6 +148,7 @@ final class FullScreenController: NSWindowController {
 
         let neighbours = sequence.prefetchIndices().map { files[$0] }
         memory.keep(current: file, neighbours: neighbours)
+        updateInfoPanel(prefetch: neighbours)
         let cache = model.cache
         DispatchQueue.global(qos: .utility).async { cache.touch(file) }
 
@@ -161,6 +171,75 @@ final class FullScreenController: NSWindowController {
         parts.append(sequence.positionText)
         parts.append(file.name)
         photoView.corner.text = parts.joined(separator: "   ·   ")
+    }
+
+    // MARK: Photo info panel
+
+    /// Where the photo is drawn: the whole screen, or the part left of the pinned panel.
+    var photoArea: CGRect {
+        var area = photoView.bounds
+        if infoPinned { area.size.width = max(0, area.width - InfoPanel.width) }
+        return area
+    }
+
+    private func toggleInfo() {
+        infoPinned.toggle()
+        infoHovering = false
+        model.settings.showInfo = infoPinned
+        layoutForInfoPanel()
+        updateInfoPanel(prefetch: sequence.prefetchIndices().map { files[$0] })
+    }
+
+    /// Mouse at the right edge shows the panel over the photo until the mouse leaves it.
+    func mouseMoved(to point: CGPoint) {
+        guard !infoPinned else { return }
+        let width = photoView.bounds.width
+        if !infoHovering, point.x >= width - 8 {
+            infoHovering = true
+            updateInfoPanel(prefetch: [])
+        } else if infoHovering, point.x < width - InfoPanel.width {
+            infoHovering = false
+            updateInfoPanel(prefetch: [])
+        }
+    }
+
+    private func layoutForInfoPanel() {
+        photoView.setRightInset(infoPinned ? InfoPanel.width : 0)
+        if isZoomed {
+            clampAndApplyZoom()
+        } else {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            photoView.imageLayer.frame = photoArea
+            CATransaction.commit()
+        }
+    }
+
+    /// Shows or hides the panel and fills it for the current photo. Details are
+    /// read in the background (and for the next photos too), never holding up the photo.
+    private func updateInfoPanel(prefetch: [PhotoFile]) {
+        let visible = infoPinned || infoHovering
+        photoView.infoPanel.isHidden = !visible
+        guard visible, let file = currentFile else { return }
+        photoView.infoPanel.isPinned = infoPinned
+        photoView.infoPanel.show(infos[file.url], fileName: file.name)
+        for item in [file] + prefetch { loadInfo(item) }
+    }
+
+    private func loadInfo(_ file: PhotoFile) {
+        guard infos[file.url] == nil, !infoLoading.contains(file.url) else { return }
+        infoLoading.insert(file.url)
+        Task.detached(priority: .userInitiated) { [weak self] in
+            let info = PhotoInfo.read(file)
+            await MainActor.run {
+                guard let self else { return }
+                self.infoLoading.remove(file.url)
+                self.infos[file.url] = info
+                if self.currentFile == file, !self.photoView.infoPanel.isHidden {
+                    self.photoView.infoPanel.show(info, fileName: file.name)
+                }
+            }
+        }
     }
 
     // MARK: Copying

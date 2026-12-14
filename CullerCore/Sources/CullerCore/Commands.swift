@@ -15,6 +15,7 @@ public enum CullerCommand: Equatable, Sendable {
     case panLeft, panRight, panUp, panDown
     case folderUp, folderDown, folderExpand, folderCollapse, openFolder
     case switchFocus
+    case toggleInfo
 }
 
 /// A key (or mouse wheel step) with its modifier keys.
@@ -76,6 +77,9 @@ public enum Commands {
         // Copying (works everywhere)
         Binding(key: KeyPress(.character("c")), contexts: anywhere, command: .copy),
         Binding(key: KeyPress(.character("c"), shift: true), contexts: anywhere, command: .changeCopyFolder),
+
+        // Photo info (EXIF) panel on the right, on or off
+        Binding(key: KeyPress(.character("i")), contexts: [.fullScreen, .zoomed], command: .toggleInfo),
 
         // Zoom
         Binding(key: KeyPress(.character("z")), contexts: full, command: .toggleZoom),

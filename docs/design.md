@@ -104,6 +104,8 @@ Alan picked Swift because speed is the whole point.
 
 **Folder list (added later):** Tab / Shift+Tab moves the keys between the thumbnail grid and the folder list (blue focus outline). In the folder list ↑/↓ move a highlight (never opening or preparing a folder), → opens and unfolds a folded folder like a click and keeps the keys in the list (or steps into and opens the first subfolder of an unfolded one), ← folds (or jumps to the parent), Return opens the folder and hands the keys back to the grid. (Alan asked on 2026-12-14 for → to show the photos too.) The movement rules are in `FolderOutline` (CullerCore).
 
+**Photo info panel (added later, Alan's request, like FastStone):** I in full screen (also while zoomed) pins a 300 pt EXIF panel on the right; the photo and 100% zoom then use only the area to its left. Moving the mouse to the right screen edge shows the panel temporarily over the photo until the mouse leaves it. Pinned state is remembered (`AppSettings.showInfo`). Metadata is read with ImageIO in the background and cached per photo, also for the neighbours, so it never delays navigation. Formatting lives in `PhotoInfo` / `ExifFormat` (CullerCore).
+
 *(My call)* The browser grid supports multi-select (Shift-click for a range, Cmd-click to add). C in the browser copies all selected photos, with one summary overlay ("Copied 12 to <folder>").
 
 ## 8. How it is built (decided)

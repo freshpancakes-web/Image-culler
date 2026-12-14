@@ -25,7 +25,7 @@ extension FullScreenController {
               let pixels = Self.uprightPixelSize(of: file) else { return }
         let scale = window?.backingScaleFactor ?? 2
         let size = CGSize(width: pixels.width / scale, height: pixels.height / scale)
-        let bounds = photoView.bounds
+        let bounds = photoArea
 
         // Which spot of the photo is under the pointer now (0…1 in each direction)?
         let fitted = Self.aspectFit(size, in: bounds)
@@ -61,7 +61,7 @@ extension FullScreenController {
         photoView.spinner.stopAnimation(nil)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        photoView.imageLayer.frame = photoView.bounds
+        photoView.imageLayer.frame = photoArea
         CATransaction.commit()
         display()
     }
@@ -74,8 +74,9 @@ extension FullScreenController {
         clampAndApplyZoom()
     }
 
-    private func clampAndApplyZoom() {
-        let bounds = photoView.bounds
+    func clampAndApplyZoom() {
+        // Only the part of the screen beside a pinned info panel.
+        let bounds = photoArea
         let size = zoomState.size
         var origin = zoomState.origin
         // Never show empty space beside a photo that is bigger than the screen; centre a smaller one.
