@@ -41,9 +41,7 @@ open --env CULLER_LATENCY_LOG=/tmp/culler.log --env CULLER_SELFTEST=5 /Applicati
 ```bash
 brew install xcodegen
 cd CullerCore && swift test          # core tests
-cd .. && xcodegen generate
-xcodebuild -project Culler.xcodeproj -scheme Culler -configuration Release -derivedDataPath build/DerivedData -allowProvisioningUpdates build
-ditto build/DerivedData/Build/Products/Release/Culler.app /Applications/Culler.app
+cd .. && scripts/install.sh       # build, check icon + signature, install in /Applications
 ```
 
 Keyboard shortcuts all live in `CullerCore/Sources/CullerCore/Commands.swift`.
