@@ -23,6 +23,29 @@ Culler is a personal photo viewer built for one job: going through hundreds of R
 
 It leaves out libraries, catalogues and editing. It's a fast viewer with a copy button.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/browser.jpg" alt="Culler's browser: folder tree on the left, thumbnail grid on the right, and a preview of the selected photo below the tree">
+  <br><sub><b>Browser.</b> Folder tree, thumbnail grid and a preview of the selected photo. Press Return to go full screen.</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/fullscreen.jpg" alt="A photo of a bicycle against a stone wall shown full screen, with a small label in the bottom-left corner"></td>
+    <td width="50%"><img src="docs/screenshots/exif.jpg" alt="A photo of an old wooden house full screen, with the EXIF panel open on the right showing camera, lens and exposure settings"></td>
+  </tr>
+  <tr>
+    <td><sub><b>Full screen.</b> Just the photo. The corner label shows the copy folder, the position in the folder and the file name.</sub></td>
+    <td><sub><b>EXIF panel.</b> Press <kbd>I</kbd>. The photo moves aside so the panel never covers it.</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/zoom.jpg" alt="A cat's face at 100% zoom, sharp enough to see individual whiskers and the reflections in its eyes">
+  <br><sub><b>100% zoom.</b> Press <kbd>Z</kbd> or click to see the photo at full resolution and check focus.</sub>
+</p>
+
 ## Highlights
 
 - ⚡ **Instant flipping.** Every photo's preview is prepared once, when you open the folder. After that, the next photo appears in about 13 ms, with no blank frames even when you hold down →.
