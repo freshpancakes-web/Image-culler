@@ -20,7 +20,7 @@ The first time you open a folder on your Desktop, in Documents, in Downloads or 
    - After each copy you see "Copied to <folder>" for a moment. If the photo is already there you see "Already in <folder>"; nothing is overwritten.
    - Photos already in the copy folder have a ✓ in the corner (and on their thumbnail).
    - If something goes wrong (disk full, card removed), a red message stays until you press another key.
-5. Press **Esc** (or click the **✕** in the top-right corner, which appears when you move the mouse) to go back to the thumbnails. The photo you were on stays selected. While zoomed, Esc first leaves the zoom; the ✕ goes straight back to the thumbnails.
+5. Press **Esc** (or click the **✕** in the top-left corner, which appears when you move the mouse) to go back to the thumbnails. The photo you were on stays selected. While zoomed, Esc first leaves the zoom; the ✕ goes straight back to the thumbnails.
 
 ## Keyboard shortcuts
 

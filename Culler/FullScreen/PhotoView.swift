@@ -12,9 +12,9 @@ final class PhotoView: NSView {
     /// Shown while the full-resolution image for 100% zoom is loading.
     let spinner = NSProgressIndicator()
     let infoPanel = InfoPanel()
-    /// ✕ in the top-right corner: back to the thumbnails (same as Esc).
+    /// ✕ in the top-left corner (where macOS puts window controls): back to the thumbnails, like Esc.
     let closeButton = NSButton()
-    private var closeTrailing: NSLayoutConstraint!
+    private var closeTop: NSLayoutConstraint!
     private var closeHideTask: Task<Void, Never>?
     private var wheelSum: CGFloat = 0
     private var noticeX: NSLayoutConstraint!
@@ -57,11 +57,11 @@ final class PhotoView: NSView {
         }
         noticeX = notice.centerXAnchor.constraint(equalTo: centerXAnchor)
         messageX = message.centerXAnchor.constraint(equalTo: centerXAnchor)
-        spinnerTrailing = spinner.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -64)
-        closeTrailing = closeButton.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16)
+        spinnerTrailing = spinner.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -20)
+        closeTop = closeButton.topAnchor.constraint(equalTo: topAnchor, constant: 16)
         NSLayoutConstraint.activate([
-            noticeX, messageX, spinnerTrailing, closeTrailing,
-            closeButton.topAnchor.constraint(equalTo: topAnchor, constant: 16),
+            noticeX, messageX, spinnerTrailing, closeTop,
+            closeButton.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 16),
             closeButton.widthAnchor.constraint(equalToConstant: 36),
             closeButton.heightAnchor.constraint(equalToConstant: 36),
             notice.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -74,7 +74,7 @@ final class PhotoView: NSView {
             corner.widthAnchor.constraint(lessThanOrEqualToConstant: 520),
             message.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -60),
             message.widthAnchor.constraint(lessThanOrEqualTo: widthAnchor, multiplier: 0.8),
-            spinner.centerYAnchor.constraint(equalTo: closeButton.centerYAnchor),
+            spinner.topAnchor.constraint(equalTo: topAnchor, constant: 20),
         ])
         message.isHidden = true
         infoPanel.isHidden = true
@@ -84,12 +84,7 @@ final class PhotoView: NSView {
     func setRightInset(_ inset: CGFloat) {
         noticeX.constant = -inset / 2
         messageX.constant = -inset / 2
-        spinnerTrailing.constant = -64 - inset
-    }
-
-    /// Keeps the ✕ left of the info panel whenever the panel is showing.
-    func setCloseInset(_ inset: CGFloat) {
-        closeTrailing.constant = -16 - inset
+        spinnerTrailing.constant = -20 - inset
     }
 
     /// Shows the ✕ while the mouse moves; it fades out after 2 s of no movement.
@@ -113,6 +108,11 @@ final class PhotoView: NSView {
                 }
             })
         }
+    }
+
+    /// Keeps the ✕ below the camera notch / the strip where the menu bar slides in.
+    func setTopInset(_ inset: CGFloat) {
+        closeTop.constant = max(16, inset + 10)
     }
 
     func hideCloseButton() {

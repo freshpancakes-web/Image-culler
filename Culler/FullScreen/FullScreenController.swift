@@ -69,6 +69,8 @@ final class FullScreenController: NSWindowController {
         guard let window else { return }
         NSApp.presentationOptions = [.hideDock, .hideMenuBar]
         window.setFrame(targetScreen.frame, display: true)
+        // Notch height on MacBooks with a notch; else the menu bar's height (it slides in at the top).
+        photoView.setTopInset(max(targetScreen.safeAreaInsets.top, NSStatusBar.system.thickness))
         window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(photoView)
         NSCursor.setHiddenUntilMouseMoves(true)
@@ -222,7 +224,6 @@ final class FullScreenController: NSWindowController {
     private func updateInfoPanel(prefetch: [PhotoFile]) {
         let visible = infoPinned || infoHovering
         photoView.infoPanel.isHidden = !visible
-        photoView.setCloseInset(visible ? InfoPanel.width : 0)
         guard visible, let file = currentFile else { return }
         photoView.infoPanel.isPinned = infoPinned
         photoView.infoPanel.show(infos[file.url], fileName: file.name)
