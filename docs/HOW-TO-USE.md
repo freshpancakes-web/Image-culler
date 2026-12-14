@@ -1,0 +1,60 @@
+# Culler: how to use it
+
+Culler is your photo culling app: open a folder, flip through the photos full screen with the arrow keys, and press **C** to copy the keepers into another folder. Your original photos are never changed, moved or deleted.
+
+## Opening the app
+
+Culler is in your **Applications** folder. Double-click it (or press Cmd+Space, type "Culler", press Return). To keep it in the Dock, right-click its Dock icon while it is open and choose **Options → Keep in Dock**.
+
+If macOS ever says it "can't be opened", right-click Culler in Applications, choose **Open**, then **Open** again. You only need to do this once.
+
+The first time you open a folder on your Desktop, in Documents, in Downloads or on a memory card, macOS asks whether Culler may access it. Click **Allow**.
+
+## Culling a shoot
+
+1. On the left, click a folder (your home folder is at the top; memory cards and external drives appear below it when plugged in). You can also click the folder button in the toolbar, or use **Photos → Open Folder…** in the menu bar.
+2. Culler prepares the photos: "Preparing 212 of 500". This takes about 20–40 seconds for 500 RAW files. You can press **Esc** or **Cancel** to stop; what's done is kept, and opening the folder again carries on.
+3. Click the first photo and press **Return** (or double-click it) to go full screen.
+4. Use **→** for the next photo and **←** for the previous one. Press **C** on every photo you want to keep.
+   - The first time you press C, Culler asks which folder to copy into. It remembers that folder from then on, even after you quit.
+   - After each copy you see "Copied to <folder>" for a moment. If the photo is already there you see "Already in <folder>"; nothing is overwritten.
+   - Photos already in the copy folder have a ✓ in the corner (and on their thumbnail).
+   - If something goes wrong (disk full, card removed), a red message stays until you press another key.
+5. Press **Esc** to go back to the thumbnails. The photo you were on stays selected.
+
+## Keyboard shortcuts
+
+| Key | Thumbnails | Full screen |
+|---|---|---|
+| Arrow keys | Move the selection (Shift extends it) | Previous / next photo (move around when zoomed) |
+| Return or double-click | Open full screen | – |
+| C | Copy the selected photos | Copy this photo |
+| Shift+C | Choose a different copy folder, then copy | Same |
+| Z or click | – | Zoom to 100% (actual pixels) and back |
+| Esc | Stop preparing | Leave zoom, then leave full screen |
+| Home / End | First / last photo | First / last photo |
+| Cmd+R | Refresh the folder (pick up new photos) | – |
+| Space, Page Down, scroll down | – | Next photo |
+| Backspace, Page Up, scroll up | – | Previous photo |
+
+In the thumbnails, Shift-click selects a range and Cmd-click adds or removes single photos. **C** then copies all of them and tells you how many ("Copied 12 to Keepers").
+
+While zoomed, drag with the mouse, use the arrow keys or scroll to move around.
+
+## Showing only some formats
+
+The **Formats** menu in the toolbar lists the file types in the folder (for example CR3, JPG, NEF) with a tick each. Untick a type to hide it from the thumbnails, full screen and the count. Culler remembers your choice. **Show All Formats** brings everything back.
+
+## The copy folder
+
+The toolbar shows "Copy to: <folder>". Click it (or press Shift+C, or use **Photos → Change Copy Folder…**) to pick another one. If the copy folder disappears (renamed, or its drive unplugged), C asks you for a folder instead of failing.
+
+If a different photo with the same name is already in the copy folder (for example from a second camera), the new one is copied as `NAME_1.NEF` and the message tells you.
+
+## Previews and disk space
+
+The previews Culler makes are stored in your Library's Caches folder (`~/Library/Caches/com.alan.culler/previews`). They clean themselves up: previews not used for 7 days are deleted, and the total is kept under 5 GB. To delete them all now, use **Photos → Clear Preview Cache**. This never touches your photos.
+
+## Which cameras work
+
+Culler reads RAW files with the RAW support built into macOS, so it handles every camera your Mac's Photos and Preview apps can open. A brand-new camera may need a macOS update first; until then its photos show "Can't preview".

@@ -174,8 +174,10 @@ final class AppModel: ObservableObject {
         let onProgress: @Sendable (Int, Int) -> Void = { [weak self] done, total in
             Task { @MainActor in self?.updateProgress(done: done, total: total, generation: generation) }
         }
+        let started = Date()
         prepareTask = Task { [weak self] in
             let result = await preparer.prepare(todo, progress: onProgress)
+            Self.logTiming("prepare files=\(todo.count) prepared=\(result.prepared) failed=\(result.failed.count) seconds=\(String(format: "%.1f", Date().timeIntervalSince(started))) maxPixel=\(Self.screenPixels()) cores=\(ProcessInfo.processInfo.activeProcessorCount)")
             guard let self else { return }
             self.failed.formUnion(result.failed.map(\.id))
             guard generation == self.prepareGeneration, !Task.isCancelled else { return }
@@ -196,6 +198,18 @@ final class AppModel: ObservableObject {
         prepareGeneration += 1
         preparing = nil
         imagesVersion += 1
+    }
+
+    /// Appends a line to the file named by CULLER_LATENCY_LOG (testing only).
+    nonisolated static func logTiming(_ line: String) {
+        guard let path = ProcessInfo.processInfo.environment["CULLER_LATENCY_LOG"] else { return }
+        if let handle = FileHandle(forWritingAtPath: path) {
+            handle.seekToEndOfFile()
+            handle.write(Data((line + "\n").utf8))
+            try? handle.close()
+        } else {
+            try? (line + "\n").write(toFile: path, atomically: true, encoding: .utf8)
+        }
     }
 
     /// Longest pixel side of the largest connected display.
