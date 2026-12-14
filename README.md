@@ -42,8 +42,8 @@ It leaves out libraries, catalogues and editing. It's a fast viewer with a copy 
 </table>
 
 <p align="center">
-  <img src="docs/screenshots/zoom.jpg" alt="A cat's face at 100% zoom, sharp enough to see individual whiskers and the reflections in its eyes">
-  <br><sub><b>100% zoom.</b> Press <kbd>Z</kbd> or click to see the photo at full resolution and check focus.</sub>
+  <img src="docs/screenshots/zoom.jpg" alt="A tabby cat's eyes at 1:1 zoom, sharp enough to see the texture of the irises. In the bottom-right corner a small navigator shows the whole photo with a red rectangle around the zoomed area, and a 1:1 label above it">
+  <br><sub><b>1:1 zoom.</b> Press <kbd>Z</kbd> or click to check focus at full resolution. The navigator in the corner shows the whole photo, with a red box around the part you're looking at (click or drag it to move around); the label above it shows the zoom level.</sub>
 </p>
 
 ## Highlights
