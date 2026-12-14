@@ -57,6 +57,8 @@ In the thumbnails, Shift-click selects a range and Cmd-click adds or removes sin
 
 While zoomed, drag with the mouse, use the arrow keys or scroll to move around.
 
+A small picture of the whole photo appears in the bottom-right corner while zoomed, with a **red rectangle** showing which part you're looking at. It follows you as you move around. Click anywhere in it to jump to that spot, or drag the red rectangle to move around the photo. Clicking it never zooms out. It disappears when you leave zoom, and sits to the left of the photo info panel when that is open.
+
 ## Photo info (camera settings)
 
 In full screen, press **I** to open a panel on the right with the photo's details: file name and size, pixel size, date taken, camera, lens, focal length, aperture, shutter speed, ISO, exposure compensation, shooting mode, metering, flash, white balance, and location if the camera saved one. Details a camera didn't record are simply left out.

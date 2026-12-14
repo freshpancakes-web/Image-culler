@@ -12,6 +12,8 @@ final class PhotoView: NSView {
     /// Shown while the full-resolution image for 100% zoom is loading.
     let spinner = NSProgressIndicator()
     let infoPanel = InfoPanel()
+    /// Whole-photo miniature with a red "you are here" box, while zoomed.
+    let navigator = NavigatorView(frame: .zero)
     /// ✕ in the top-left corner (where macOS puts window controls): back to the thumbnails, like Esc.
     let closeButton = NSButton()
     private var closeTop: NSLayoutConstraint!
@@ -78,6 +80,9 @@ final class PhotoView: NSView {
         ])
         message.isHidden = true
         infoPanel.isHidden = true
+        // Placed by hand (FullScreenController.updateNavigator), under the info panel in the stacking order.
+        navigator.isHidden = true
+        addSubview(navigator, positioned: .below, relativeTo: infoPanel)
     }
 
     /// Space taken on the right by the pinned info panel: messages stay centred on the photo.

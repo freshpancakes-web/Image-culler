@@ -63,6 +63,7 @@ extension FullScreenController {
         CATransaction.setDisableActions(true)
         photoView.imageLayer.frame = photoArea
         CATransaction.commit()
+        updateNavigator()
         display()
     }
 
@@ -77,16 +78,10 @@ extension FullScreenController {
     func clampAndApplyZoom() {
         // Only the part of the screen beside a pinned info panel.
         let bounds = photoArea
-        let size = zoomState.size
-        var origin = zoomState.origin
         // Never show empty space beside a photo that is bigger than the screen; centre a smaller one.
-        origin.x = size.width <= bounds.width ? (bounds.width - size.width) / 2
-                                              : min(0, max(bounds.width - size.width, origin.x))
-        origin.y = size.height <= bounds.height ? (bounds.height - size.height) / 2
-                                                : min(0, max(bounds.height - size.height, origin.y))
-        zoomState.origin = origin
+        zoomState.origin = navigator.clamped(zoomState.origin)
 
-        var frame = CGRect(origin: origin, size: size)
+        var frame = CGRect(origin: zoomState.origin, size: zoomState.size)
         if photoView.layer?.isGeometryFlipped != true {
             frame.origin.y = bounds.height - frame.maxY
         }
@@ -94,6 +89,39 @@ extension FullScreenController {
         CATransaction.setDisableActions(true)
         photoView.imageLayer.frame = frame
         CATransaction.commit()
+        updateNavigator()
+    }
+
+    /// The navigator maths for the current zoom.
+    var navigator: ZoomNavigator {
+        ZoomNavigator(imageSize: zoomState.size, viewport: photoArea.size, longSide: NavigatorView.longSide)
+    }
+
+    /// Moves the zoomed view (from the navigator: click or drag).
+    func navigate(to origin: CGPoint) {
+        guard isZoomed else { return }
+        zoomState.origin = origin
+        clampAndApplyZoom()
+    }
+
+    /// Shows the navigator in the bottom-right corner (left of the info panel
+    /// when it is showing) with the red rectangle where the screen is.
+    func updateNavigator() {
+        let view = photoView.navigator
+        guard isZoomed, let file = currentFile else {
+            view.isHidden = true
+            return
+        }
+        let nav = navigator
+        let size = NavigatorView.frameSize(for: nav)
+        let panel = photoView.infoPanel.isHidden ? 0 : InfoPanel.width
+        let margin: CGFloat = 16
+        view.frame = CGRect(x: photoView.bounds.width - panel - margin - size.width,
+                            y: photoView.bounds.height - margin - size.height,
+                            width: size.width, height: size.height)
+        // The cached preview (already decoded), not the big 100% image.
+        view.update(image: memory.image(for: file), navigator: nav, origin: zoomState.origin)
+        view.isHidden = false
     }
 
     /// The photo's real pixel size, upright (width and height swapped for rotated shots).

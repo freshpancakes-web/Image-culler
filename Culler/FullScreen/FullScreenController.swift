@@ -13,7 +13,7 @@ final class FullScreenController: NSWindowController {
     let model: AppModel
     private let files: [PhotoFile]
     private var sequence: PhotoSequence
-    private let memory: ImageMemoryCache
+    let memory: ImageMemoryCache
     let photoView: PhotoView
     private let targetScreen: NSScreen
     private var messageTask: Task<Void, Never>?
@@ -54,6 +54,7 @@ final class FullScreenController: NSWindowController {
         window.contentView = photoView
         super.init(window: window)
         photoView.controller = self
+        photoView.navigator.controller = self
         memory.onLoaded = { [weak self] file in
             guard let self, self.currentFile == file, !self.isZoomed else { return }
             self.display()
@@ -224,6 +225,7 @@ final class FullScreenController: NSWindowController {
     private func updateInfoPanel(prefetch: [PhotoFile]) {
         let visible = infoPinned || infoHovering
         photoView.infoPanel.isHidden = !visible
+        if isZoomed { updateNavigator() }   // it moves left of the panel
         guard visible, let file = currentFile else { return }
         photoView.infoPanel.isPinned = infoPinned
         photoView.infoPanel.show(infos[file.url], fileName: file.name)
