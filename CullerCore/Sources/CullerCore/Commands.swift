@@ -1,0 +1,94 @@
+import Foundation
+
+/// Where the key was pressed.
+public enum ViewContext: Sendable {
+    case browser, fullScreen, zoomed
+}
+
+/// Everything the keyboard can ask the app to do.
+public enum CullerCommand: Equatable, Sendable {
+    case next, previous, first, last
+    case copy, changeCopyFolder
+    case toggleZoom, exitFullScreen, exitZoom, openFullScreen, refresh
+    case panLeft, panRight, panUp, panDown
+}
+
+/// A key (or mouse wheel step) with its modifier keys.
+public struct KeyPress: Hashable, Sendable {
+    public enum Key: Hashable, Sendable {
+        case left, right, up, down, home, end, pageUp, pageDown
+        case space, backspace, escape, enter, wheelUp, wheelDown
+        case character(Character)
+    }
+
+    public let key: Key
+    public let shift: Bool
+    public let command: Bool
+
+    public init(_ key: Key, shift: Bool = false, command: Bool = false) {
+        // Letters match regardless of case; Shift is tracked separately.
+        if case .character(let c) = key {
+            self.key = .character(Character(c.lowercased()))
+        } else {
+            self.key = key
+        }
+        self.shift = shift
+        self.command = command
+    }
+}
+
+/// THE keyboard table. Every shortcut in the app is one line here.
+/// To add a shortcut: add a `CullerCommand` case (if new), add a line below,
+/// and handle the command where the view performs commands.
+public enum Commands {
+    private struct Binding {
+        let key: KeyPress
+        let contexts: Set<ViewContext>
+        let command: CullerCommand
+    }
+
+    private static let browser: Set<ViewContext> = [.browser]
+    private static let full: Set<ViewContext> = [.fullScreen]
+    private static let zoom: Set<ViewContext> = [.zoomed]
+    private static let anywhere: Set<ViewContext> = [.browser, .fullScreen, .zoomed]
+
+    private static let table: [Binding] = [
+        // Full screen: move between photos
+        Binding(key: KeyPress(.right), contexts: full, command: .next),
+        Binding(key: KeyPress(.down), contexts: full, command: .next),
+        Binding(key: KeyPress(.space), contexts: full, command: .next),
+        Binding(key: KeyPress(.pageDown), contexts: full, command: .next),
+        Binding(key: KeyPress(.wheelDown), contexts: full, command: .next),
+        Binding(key: KeyPress(.left), contexts: full, command: .previous),
+        Binding(key: KeyPress(.up), contexts: full, command: .previous),
+        Binding(key: KeyPress(.backspace), contexts: full, command: .previous),
+        Binding(key: KeyPress(.pageUp), contexts: full, command: .previous),
+        Binding(key: KeyPress(.wheelUp), contexts: full, command: .previous),
+        Binding(key: KeyPress(.home), contexts: [.browser, .fullScreen], command: .first),
+        Binding(key: KeyPress(.end), contexts: [.browser, .fullScreen], command: .last),
+
+        // Copying (works everywhere)
+        Binding(key: KeyPress(.character("c")), contexts: anywhere, command: .copy),
+        Binding(key: KeyPress(.character("c"), shift: true), contexts: anywhere, command: .changeCopyFolder),
+
+        // Zoom
+        Binding(key: KeyPress(.character("z")), contexts: full, command: .toggleZoom),
+        Binding(key: KeyPress(.character("z")), contexts: zoom, command: .exitZoom),
+        Binding(key: KeyPress(.escape), contexts: zoom, command: .exitZoom),
+        Binding(key: KeyPress(.left), contexts: zoom, command: .panLeft),
+        Binding(key: KeyPress(.right), contexts: zoom, command: .panRight),
+        Binding(key: KeyPress(.up), contexts: zoom, command: .panUp),
+        Binding(key: KeyPress(.down), contexts: zoom, command: .panDown),
+
+        // Switching views
+        Binding(key: KeyPress(.escape), contexts: full, command: .exitFullScreen),
+        Binding(key: KeyPress(.enter), contexts: browser, command: .openFullScreen),
+
+        // Browser
+        Binding(key: KeyPress(.character("r"), command: true), contexts: browser, command: .refresh),
+    ]
+
+    public static func command(for press: KeyPress, in context: ViewContext) -> CullerCommand? {
+        table.first { $0.key == press && $0.contexts.contains(context) }?.command
+    }
+}

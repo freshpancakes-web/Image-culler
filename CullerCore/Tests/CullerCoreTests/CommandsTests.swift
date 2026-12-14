@@ -1,0 +1,62 @@
+import XCTest
+@testable import CullerCore
+
+final class CommandsTests: XCTestCase {
+    private func cmd(_ key: KeyPress.Key, shift: Bool = false, command: Bool = false,
+                     _ context: ViewContext) -> CullerCommand? {
+        Commands.command(for: KeyPress(key, shift: shift, command: command), in: context)
+    }
+
+    func testFullScreenNavigation() {
+        XCTAssertEqual(cmd(.right, .fullScreen), .next)
+        XCTAssertEqual(cmd(.left, .fullScreen), .previous)
+        XCTAssertEqual(cmd(.down, .fullScreen), .next)
+        XCTAssertEqual(cmd(.up, .fullScreen), .previous)
+        XCTAssertEqual(cmd(.space, .fullScreen), .next)
+        XCTAssertEqual(cmd(.pageDown, .fullScreen), .next)
+        XCTAssertEqual(cmd(.wheelDown, .fullScreen), .next)
+        XCTAssertEqual(cmd(.backspace, .fullScreen), .previous)
+        XCTAssertEqual(cmd(.pageUp, .fullScreen), .previous)
+        XCTAssertEqual(cmd(.wheelUp, .fullScreen), .previous)
+        XCTAssertEqual(cmd(.home, .fullScreen), .first)
+        XCTAssertEqual(cmd(.end, .fullScreen), .last)
+    }
+
+    func testFullScreenActions() {
+        XCTAssertEqual(cmd(.character("c"), .fullScreen), .copy)
+        XCTAssertEqual(cmd(.character("C"), .fullScreen), .copy)
+        XCTAssertEqual(cmd(.character("C"), shift: true, .fullScreen), .changeCopyFolder)
+        XCTAssertEqual(cmd(.character("c"), shift: true, .fullScreen), .changeCopyFolder)
+        XCTAssertEqual(cmd(.character("z"), .fullScreen), .toggleZoom)
+        XCTAssertEqual(cmd(.character("Z"), .fullScreen), .toggleZoom)
+        XCTAssertEqual(cmd(.escape, .fullScreen), .exitFullScreen)
+        XCTAssertNil(cmd(.enter, .fullScreen))
+        XCTAssertNil(cmd(.character("c"), command: true, .fullScreen), "Cmd+C must not copy")
+    }
+
+    func testZoomed() {
+        XCTAssertEqual(cmd(.right, .zoomed), .panRight)
+        XCTAssertEqual(cmd(.left, .zoomed), .panLeft)
+        XCTAssertEqual(cmd(.up, .zoomed), .panUp)
+        XCTAssertEqual(cmd(.down, .zoomed), .panDown)
+        XCTAssertEqual(cmd(.escape, .zoomed), .exitZoom)
+        XCTAssertEqual(cmd(.character("z"), .zoomed), .exitZoom)
+        XCTAssertEqual(cmd(.character("c"), .zoomed), .copy)
+        XCTAssertEqual(cmd(.character("c"), shift: true, .zoomed), .changeCopyFolder)
+        XCTAssertNil(cmd(.space, .zoomed))
+        XCTAssertNil(cmd(.wheelDown, .zoomed))
+    }
+
+    func testBrowser() {
+        XCTAssertEqual(cmd(.enter, .browser), .openFullScreen)
+        XCTAssertEqual(cmd(.character("c"), .browser), .copy)
+        XCTAssertEqual(cmd(.character("C"), shift: true, .browser), .changeCopyFolder)
+        XCTAssertEqual(cmd(.character("r"), command: true, .browser), .refresh)
+        XCTAssertEqual(cmd(.home, .browser), .first)
+        XCTAssertEqual(cmd(.end, .browser), .last)
+        XCTAssertNil(cmd(.right, .browser), "grid handles arrows itself")
+        XCTAssertNil(cmd(.character("r"), .browser))
+        XCTAssertNil(cmd(.character("z"), .browser))
+        XCTAssertNil(cmd(.escape, .browser))
+    }
+}
