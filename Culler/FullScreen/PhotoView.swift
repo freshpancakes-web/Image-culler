@@ -69,6 +69,8 @@ final class PhotoView: NSView {
 
     override func keyDown(with event: NSEvent) {
         guard let controller, let press = KeyPress(event: event) else { return super.keyDown(with: event) }
+        // Holding C or Z must not copy/zoom again and again; arrows may repeat.
+        if event.isARepeat, case .character = press.key { return }
         NSCursor.setHiddenUntilMouseMoves(true)
         controller.handle(press, eventTime: event.timestamp)
     }
@@ -80,6 +82,8 @@ final class PhotoView: NSView {
                            dy: -event.scrollingDeltaY * (event.hasPreciseScrollingDeltas ? 1 : 10))
             return
         }
+        // Ignore the trackpad's coasting after a flick, or one flick would skip many photos.
+        guard event.momentumPhase.isEmpty else { return }
         // Normalise so that "wheel down" means the same with natural scrolling on or off.
         let dy = event.isDirectionInvertedFromDevice ? -event.scrollingDeltaY : event.scrollingDeltaY
         if event.hasPreciseScrollingDeltas {
@@ -106,8 +110,8 @@ final class PhotoView: NSView {
     private var didDrag = false
 
     override func mouseDragged(with event: NSEvent) {
-        guard let controller, controller.isZoomed else { return }
         didDrag = true
+        guard let controller, controller.isZoomed else { return }
         controller.pan(dx: -event.deltaX, dy: -event.deltaY)
     }
 

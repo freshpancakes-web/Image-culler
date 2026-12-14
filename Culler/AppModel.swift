@@ -48,8 +48,11 @@ final class AppModel: ObservableObject {
     let cache: PreviewCache
     let settings: AppSettings
     let copier = CopyService()
+    /// Copies run one at a time through this queue.
+    let copyQueue = CopyQueue()
+    private var copiedGeneration = 0
     /// Grid thumbnails.
-    let thumbnails = ImageLoader(countLimit: 1500)
+    let thumbnails = ImageLoader(countLimit: 600)
     /// The preview pane (big images, keep few).
     let previews = ImageLoader(countLimit: 6, maxPixel: 1200)
 
@@ -286,7 +289,9 @@ final class AppModel: ObservableObject {
     func copySelected(chooseFolder: Bool) async {
         let chosen = files.filter { selection.contains($0.id) }
         guard !chosen.isEmpty else { return }
-        if let summary = await copy(chosen, chooseFolder: chooseFolder) {
+        if let summary = await copy(chosen, chooseFolder: chooseFolder, onStart: { [weak self] folder in
+            self?.showProgress(chosen.count == 1 ? "Copying to \(folder)…" : "Copying \(chosen.count) photos to \(folder)…")
+        }) {
             showToast(summary)
         }
     }
@@ -294,28 +299,31 @@ final class AppModel: ObservableObject {
     /// Copies `photos` to the copy folder, asking for a folder first when there
     /// is none, when asked to, or when it has gone missing. Nil if the person
     /// cancelled the folder picker.
-    func copy(_ photos: [PhotoFile], chooseFolder: Bool) async -> CopySummary? {
+    func copy(_ photos: [PhotoFile], chooseFolder: Bool, onStart: ((String) -> Void)? = nil) async -> CopySummary? {
         if chooseFolder || copyFolder == nil {
             guard pickCopyFolder() else { return nil }
         }
         guard var folder = copyFolder else { return nil }
-        var outcomes = await Self.copyInBackground(photos, to: folder, copier: copier)
+        onStart?(folder.lastPathComponent)
+        var outcomes = await copyQueue.copy(photos, to: folder)
         var summary = CopySummary(outcomes: outcomes, folderName: folder.lastPathComponent)
         if summary.needsFolder {
             guard pickCopyFolder(message: "The copy folder \(folder.lastPathComponent) can't be found. Choose where to copy photos.") ,
                   let newFolder = copyFolder else { return nil }
             folder = newFolder
-            outcomes = await Self.copyInBackground(photos, to: folder, copier: copier)
+            onStart?(folder.lastPathComponent)
+            outcomes = await copyQueue.copy(photos, to: folder)
             summary = CopySummary(outcomes: outcomes, folderName: folder.lastPathComponent)
+        }
+        // Mark copied photos at once (✓), then re-check the folder in the background.
+        for (photo, outcome) in zip(photos, outcomes) {
+            switch outcome {
+            case .copied, .renamed, .alreadyThere: copied.insert(photo.id)
+            default: break
+            }
         }
         updateCopied()
         return summary
-    }
-
-    private nonisolated static func copyInBackground(_ photos: [PhotoFile], to folder: URL, copier: CopyService) async -> [CopyOutcome] {
-        await Task.detached(priority: .userInitiated) {
-            photos.map { copier.copy($0, to: folder) }
-        }.value
     }
 
     /// Shows a folder picker. Returns false if cancelled.
@@ -339,12 +347,22 @@ final class AppModel: ObservableObject {
     func isCopied(_ file: PhotoFile) -> Bool { copied.contains(file.id) }
 
     /// Recomputes which shown photos are already in the copy folder (✓ marks).
+    /// Runs in the background: the copy folder may be on a slow or sleeping disk.
     func updateCopied() {
+        copiedGeneration += 1
+        let generation = copiedGeneration
         guard let copyFolder else {
             copied = []
             return
         }
-        copied = Set(files.filter { copier.isAlreadyCopied($0, in: copyFolder) }.map(\.id))
+        let files = files, copier = copier
+        Task { [weak self] in
+            let found = await Task.detached(priority: .utility) {
+                Set(files.filter { copier.isAlreadyCopied($0, in: copyFolder) }.map(\.id))
+            }.value
+            guard let self, generation == self.copiedGeneration else { return }
+            self.copied = found
+        }
     }
 
     // MARK: Messages
@@ -358,6 +376,12 @@ final class AppModel: ObservableObject {
             guard !Task.isCancelled else { return }
             self?.toast = nil
         }
+    }
+
+    /// A message that stays until replaced (e.g. "Copying 12 photos…").
+    func showProgress(_ text: String) {
+        toastTask?.cancel()
+        toast = Toast(text: text, isError: false)
     }
 
     /// Any key press clears an error message.

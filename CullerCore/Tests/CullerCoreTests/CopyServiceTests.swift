@@ -78,4 +78,25 @@ final class CopyServiceTests: XCTestCase {
         guard case .failed = service.copy(file, to: target) else { return XCTFail("expected .failed") }
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: target.path), [])
     }
+
+    func testSameNameSameSizeButDifferentDateIsADifferentPhoto() throws {
+        // Uncompressed RAWs from two bodies can have identical sizes.
+        let first = try source("DSC_0001.ARW", bytes: 500)
+        _ = service.copy(first, to: target)
+
+        let otherDir = try makeTempDir()
+        let other = try source("DSC_0001.ARW", bytes: 500, fill: 9, in: otherDir)
+        try FileManager.default.setAttributes([.modificationDate: oldDate.addingTimeInterval(3600)], ofItemAtPath: other.url.path)
+        let otherFile = try PhotoFile(url: URL(fileURLWithPath: other.url.path))  // fresh URL: no cached date
+
+        XCTAssertFalse(service.isAlreadyCopied(otherFile, in: target))
+        XCTAssertEqual(service.copy(otherFile, to: target), .renamed(target.appendingPathComponent("DSC_0001_1.ARW")))
+        XCTAssertTrue(service.isAlreadyCopied(first, in: target))
+    }
+
+    func testCopyLeavesNoTemporaryFiles() throws {
+        let file = try source("DSC_0001.NEF", bytes: 500)
+        _ = service.copy(file, to: target)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: target.path), ["DSC_0001.NEF"])
+    }
 }

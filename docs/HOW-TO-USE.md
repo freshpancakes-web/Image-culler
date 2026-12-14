@@ -49,7 +49,7 @@ The **Formats** menu in the toolbar lists the file types in the folder (for exam
 
 The toolbar shows "Copy to: <folder>". Click it (or press Shift+C, or use **Photos → Change Copy Folder…**) to pick another one. If the copy folder disappears (renamed, or its drive unplugged), C asks you for a folder instead of failing.
 
-If a different photo with the same name is already in the copy folder (for example from a second camera), the new one is copied as `NAME_1.NEF` and the message tells you.
+Culler treats a photo as "already there" when a file with the same name, size and date is in the copy folder. If a different photo with the same name is already in the copy folder (for example from a second camera), the new one is copied as `NAME_1.NEF` and the message tells you.
 
 ## Previews and disk space
 

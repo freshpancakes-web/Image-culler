@@ -19,6 +19,8 @@ let sharedCIContext = CIContext(options: [.cacheIntermediates: false])
 /// Uses the RAW file's embedded JPEG when it is big enough; otherwise
 /// develops the RAW with Core Image. Raster files are decoded directly.
 public struct ImageIOPreviewRenderer: PreviewRendering {
+    private static let developLimiter = DispatchSemaphore(value: 2)
+
     public init() {}
 
     public func render(_ file: PhotoFile, maxPixel: Int, thumbPixel: Int) throws -> (preview: CGImage, thumbnail: CGImage) {
@@ -42,7 +44,10 @@ public struct ImageIOPreviewRenderer: PreviewRendering {
         var preview = embeddedOrDecoded(source, isRaw: file.isRaw, maxPixel: maxPixel)
 
         if file.isRaw, (preview.map { max($0.width, $0.height) } ?? 0) < wanted {
+            // Developing a RAW needs a lot of memory (≈1 GB for a 60 MP file): at most two at once.
+            Self.developLimiter.wait()
             preview = developRaw(file.url, longSide: wanted)
+            Self.developLimiter.signal()
         }
         guard var image = preview else { throw PreviewError.unreadable(file.name) }
         if max(image.width, image.height) > wanted, let smaller = resized(image, longSide: wanted) {

@@ -122,6 +122,7 @@ struct BrowserKeyMonitor: NSViewRepresentable {
                   window.attachedSheet == nil, NSApp.modalWindow == nil,
                   let press = KeyPress(event: event) else { return event }
             model.keyPressed()
+            if event.isARepeat, case .character = press.key { return nil }
 
             if let command = Commands.command(for: press, in: .browser) {
                 MainActor.assumeIsolated { model.perform(command) }

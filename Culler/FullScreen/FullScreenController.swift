@@ -19,6 +19,8 @@ final class FullScreenController: NSWindowController {
     private var messageTask: Task<Void, Never>?
     private var errorShowing = false
     private let latency = LatencyLog()
+    /// Set once full screen has closed; late copy results must not reopen it.
+    private(set) var isClosed = false
 
     /// Called with the index of the photo shown last, when full screen closes.
     var onExit: ((Int) -> Void)?
@@ -68,6 +70,8 @@ final class FullScreenController: NSWindowController {
     }
 
     func exit() {
+        guard !isClosed else { return }
+        isClosed = true
         messageTask?.cancel()
         zoomState.task?.cancel()
         NSApp.presentationOptions = []
@@ -148,7 +152,7 @@ final class FullScreenController: NSWindowController {
         guard let file = currentFile else { return }
         var parts: [String] = []
         if let folder = model.copyFolder {
-            let done = model.copier.isAlreadyCopied(file, in: folder)
+            let done = model.copied.contains(file.id)
             parts.append("→ \(folder.lastPathComponent)" + (done ? "  ✓" : ""))
         } else {
             parts.append("C: choose copy folder")
@@ -166,22 +170,40 @@ final class FullScreenController: NSWindowController {
         let needsPicker = chooseFolder || model.copyFolder == nil
         if needsPicker { NSApp.presentationOptions = [] }
         Task {
-            let summary = await model.copy([file], chooseFolder: chooseFolder)
-            NSApp.presentationOptions = [.hideDock, .hideMenuBar]
-            window?.makeKeyAndOrderFront(nil)
-            window?.makeFirstResponder(photoView)
-            if let summary { showMessage(summary) }
+            let summary = await model.copy([file], chooseFolder: chooseFolder, onStart: { folder in
+                guard !self.isClosed else { return }
+                if needsPicker { self.restoreFullScreen() }
+                self.showMessage(CopySummary(text: "\(file.name): copying to \(folder)…", isError: false), sticky: true)
+            })
+            guard !isClosed else {
+                // Full screen was left while copying: report in the browser instead.
+                if let summary { model.showToast(summary) }
+                return
+            }
+            if needsPicker { restoreFullScreen() }
+            if let summary {
+                showMessage(CopySummary(text: "\(file.name): \(summary.text)", isError: summary.isError,
+                                        needsFolder: summary.needsFolder))
+            } else {
+                hideMessage()
+            }
             updateCorner()
         }
     }
 
-    private func showMessage(_ summary: CopySummary) {
+    private func restoreFullScreen() {
+        NSApp.presentationOptions = [.hideDock, .hideMenuBar]
+        window?.makeKeyAndOrderFront(nil)
+        window?.makeFirstResponder(photoView)
+    }
+
+    private func showMessage(_ summary: CopySummary, sticky: Bool = false) {
         messageTask?.cancel()
         photoView.message.text = summary.text
         photoView.message.isError = summary.isError
         photoView.message.isHidden = false
         errorShowing = summary.isError
-        guard !summary.isError else { return }
+        guard !summary.isError, !sticky else { return }
         messageTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.5))
             guard !Task.isCancelled else { return }

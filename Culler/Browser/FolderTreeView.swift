@@ -17,8 +17,8 @@ final class FolderNode: ObservableObject, Identifiable {
         self.icon = icon
     }
 
+    /// Reads the subfolders (again, so new folders show up).
     func loadChildren() {
-        guard children == nil else { return }
         let keys: [URLResourceKey] = [.isDirectoryKey, .isPackageKey]
         let urls = (try? FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: keys,
                                                                  options: [.skipsHiddenFiles])) ?? []
@@ -28,7 +28,7 @@ final class FolderNode: ObservableObject, Identifiable {
                 return values?.isDirectory == true && values?.isPackage != true
             }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
-            .map { FolderNode(url: $0) }
+            .map { url in children?.first { $0.url == url } ?? FolderNode(url: url) }
     }
 }
 
@@ -49,12 +49,14 @@ final class FolderRoots: ObservableObject {
     }
 
     func reload() {
+        // Reuse existing nodes so expanded folders stay filled when a card is inserted.
+        let existing = Dictionary(nodes.map { ($0.url, $0) }, uniquingKeysWith: { a, _ in a })
         let home = FileManager.default.homeDirectoryForCurrentUser
-        var roots = [FolderNode(url: home, icon: "house")]
+        var roots = [existing[home] ?? FolderNode(url: home, icon: "house")]
         let volumes = FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: [.volumeNameKey],
                                                             options: [.skipHiddenVolumes]) ?? []
         for volume in volumes where volume.path != "/" {
-            roots.append(FolderNode(url: volume, icon: "externaldrive"))
+            roots.append(existing[volume] ?? FolderNode(url: volume, icon: "externaldrive"))
         }
         nodes = roots
     }
@@ -106,6 +108,8 @@ struct FolderRow: View {
             // Unfold the path down to the open folder.
             if let folder = model.folder, folder.path.hasPrefix(node.url.path + "/") {
                 expanded = true
+                node.loadChildren()
+            } else if expanded && node.children == nil {
                 node.loadChildren()
             }
         }

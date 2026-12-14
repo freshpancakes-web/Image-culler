@@ -24,17 +24,23 @@ public struct CopyService: Sendable {
         case .already:
             return .alreadyThere
         case .free(let dest, let index):
+            // Copy under a hidden temporary name first, then rename into place, so a
+            // copy cut short (card pulled, disk full) never leaves a half file under the real name.
+            // copyItem keeps the file dates; moveItem fails rather than overwrite.
+            let fm = FileManager.default
+            let temp = folder.appendingPathComponent(".\(dest.lastPathComponent).culler-partial-\(UUID().uuidString)")
             do {
-                // copyItem keeps the file dates and fails rather than overwrite.
-                try FileManager.default.copyItem(at: file.url, to: dest)
+                try fm.copyItem(at: file.url, to: temp)
+                try fm.moveItem(at: temp, to: dest)
                 return index == 0 ? .copied(dest) : .renamed(dest)
             } catch {
+                try? fm.removeItem(at: temp)
                 return .failed(Self.message(for: error))
             }
         }
     }
 
-    /// True if this photo (same name, or NAME_n, with the same size) is in `folder`.
+    /// True if this photo (same name, or NAME_n, with the same size and date) is in `folder`.
     public func isAlreadyCopied(_ file: PhotoFile, in folder: URL) -> Bool {
         guard folderExists(folder) else { return false }
         if case .already = findSlot(for: file, in: folder) { return true }
@@ -47,7 +53,8 @@ public struct CopyService: Sendable {
     }
 
     /// Walks NAME.EXT, NAME_1.EXT, NAME_2.EXT… until it finds the same photo
-    /// (same size) or a free name.
+    /// (same size and modification date) or a free name. Size alone is not
+    /// enough: uncompressed RAWs from two cameras can have identical sizes.
     private func findSlot(for file: PhotoFile, in folder: URL) -> Slot {
         let base = (file.name as NSString).deletingPathExtension
         let ext = (file.name as NSString).pathExtension
@@ -58,7 +65,11 @@ public struct CopyService: Sendable {
             guard let attrs = try? FileManager.default.attributesOfItem(atPath: candidate.path) else {
                 return .free(candidate, index)
             }
-            if (attrs[.size] as? NSNumber)?.int64Value == file.size { return .already }
+            if (attrs[.size] as? NSNumber)?.int64Value == file.size,
+               let date = attrs[.modificationDate] as? Date,
+               abs(date.timeIntervalSince(file.modified)) <= 2 {  // exFAT cards store dates in 2 s steps
+                return .already
+            }
             index += 1
         }
     }
