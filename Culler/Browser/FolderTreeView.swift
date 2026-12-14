@@ -1,4 +1,5 @@
 import AppKit
+import CullerCore
 import SwiftUI
 
 /// One folder in the tree. Its subfolders are read only when it is expanded.
@@ -8,6 +9,10 @@ final class FolderNode: ObservableObject, Identifiable {
     let name: String
     let icon: String
     @Published private(set) var children: [FolderNode]?
+    /// Unfolded in the list. Unfolding reads the subfolders (again, so new folders show up).
+    @Published var isExpanded = false {
+        didSet { if isExpanded && !oldValue { loadChildren() } }
+    }
 
     nonisolated var id: URL { url }
 
@@ -33,9 +38,12 @@ final class FolderNode: ObservableObject, Identifiable {
 }
 
 /// Home folder plus every external drive / memory card, updated when one is plugged in or ejected.
+/// Also keeps the keyboard highlight of the folder list.
 @MainActor
 final class FolderRoots: ObservableObject {
     @Published private(set) var nodes: [FolderNode] = []
+    /// The row the arrow keys are on (shown while the folder list has the focus).
+    @Published var highlighted: URL?
     private var observers: [NSObjectProtocol] = []
 
     init() {
@@ -60,60 +68,124 @@ final class FolderRoots: ObservableObject {
         }
         nodes = roots
     }
+
+    /// Every row the list shows right now, top to bottom.
+    func visibleRows() -> [OutlineRow<URL>] {
+        var rows: [OutlineRow<URL>] = []
+        func add(_ node: FolderNode, depth: Int) {
+            rows.append(OutlineRow(id: node.url, depth: depth, isExpanded: node.isExpanded))
+            if node.isExpanded {
+                for child in node.children ?? [] { add(child, depth: depth + 1) }
+            }
+        }
+        for node in nodes { add(node, depth: 0) }
+        return rows
+    }
+
+    /// Puts the highlight on `folder` if nothing visible is highlighted yet.
+    func highlightIfNeeded(_ folder: URL?) {
+        let rows = visibleRows()
+        if let highlighted, rows.contains(where: { $0.id == highlighted }) { return }
+        highlighted = folder.flatMap { url in rows.first { $0.id.standardizedFileURL == url.standardizedFileURL }?.id }
+            ?? rows.first?.id
+    }
+
+    /// Carries out a folder-list key. Returns the folder to open, if any.
+    func perform(_ command: CullerCommand) -> URL? {
+        switch FolderOutline.action(for: command, rows: visibleRows(), highlighted: highlighted) {
+        case .none: return nil
+        case .highlight(let url): highlighted = url
+        case .expand(let url): node(for: url)?.isExpanded = true
+        case .collapse(let url): node(for: url)?.isExpanded = false
+        case .open(let url): return url
+        }
+        return nil
+    }
+
+    private func node(for url: URL) -> FolderNode? {
+        func find(in list: [FolderNode]) -> FolderNode? {
+            for node in list {
+                if node.url == url { return node }
+                if node.isExpanded, let found = find(in: node.children ?? []) { return found }
+            }
+            return nil
+        }
+        return find(in: nodes)
+    }
 }
 
 struct FolderTreeView: View {
-    @StateObject private var roots = FolderRoots()
+    @EnvironmentObject private var model: AppModel
+    @ObservedObject var tree: FolderRoots
 
     var body: some View {
-        List {
-            ForEach(roots.nodes) { node in
-                FolderRow(node: node)
+        ScrollViewReader { proxy in
+            List {
+                ForEach(tree.nodes) { node in
+                    FolderRow(node: node, tree: tree)
+                }
+            }
+            .listStyle(.sidebar)
+            .onChange(of: tree.highlighted) { _, url in
+                if let url { proxy.scrollTo(url) }
             }
         }
-        .listStyle(.sidebar)
+        .overlay(FocusRing(isActive: model.focus == .folders))
+    }
+}
+
+/// The blue outline around the part of the window that the keys go to.
+struct FocusRing: View {
+    let isActive: Bool
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 7)
+            .strokeBorder(Color.accentColor.opacity(isActive ? 0.75 : 0), lineWidth: 3)
+            .padding(2)
+            .animation(.easeOut(duration: 0.12), value: isActive)
+            .allowsHitTesting(false)
     }
 }
 
 struct FolderRow: View {
     @EnvironmentObject private var model: AppModel
     @ObservedObject var node: FolderNode
-    @State private var expanded = false
+    @ObservedObject var tree: FolderRoots
 
     var body: some View {
-        DisclosureGroup(isExpanded: $expanded) {
+        DisclosureGroup(isExpanded: $node.isExpanded) {
             ForEach(node.children ?? []) { child in
-                FolderRow(node: child)
+                FolderRow(node: child, tree: tree)
             }
         } label: {
             Label(node.name, systemImage: node.icon)
                 .lineLimit(1)
+                .foregroundStyle(isHighlighted ? Color.white : Color.primary)
                 .padding(.vertical, 1)
                 .padding(.horizontal, 4)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(
                     RoundedRectangle(cornerRadius: 4)
-                        .fill(isOpen ? Color.accentColor.opacity(0.25) : .clear)
+                        .fill(isHighlighted ? Color.accentColor : isOpen ? Color.accentColor.opacity(0.25) : .clear)
                 )
                 .contentShape(Rectangle())
                 .onTapGesture {
+                    tree.highlighted = node.url
+                    model.focus = .folders
                     model.open(folder: node.url)
-                    expanded = true
+                    node.isExpanded = true
                 }
-        }
-        .onChange(of: expanded) { _, isExpanded in
-            if isExpanded { node.loadChildren() }
+                .id(node.url)
         }
         .onAppear {
             // Unfold the path down to the open folder.
             if let folder = model.folder, folder.path.hasPrefix(node.url.path + "/") {
-                expanded = true
-                node.loadChildren()
-            } else if expanded && node.children == nil {
-                node.loadChildren()
+                node.isExpanded = true
             }
         }
     }
 
     private var isOpen: Bool { model.folder?.standardizedFileURL == node.url.standardizedFileURL }
+    /// The arrow-key highlight, shown only while the folder list has the focus.
+    private var isHighlighted: Bool { model.focus == .folders && tree.highlighted == node.url }
 }

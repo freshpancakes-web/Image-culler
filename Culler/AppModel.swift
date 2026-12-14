@@ -24,6 +24,11 @@ struct Toast: Equatable, Identifiable {
     let isError: Bool
 }
 
+/// Which part of the browser window the keys go to (Tab switches).
+enum BrowserFocus {
+    case folders, grid
+}
+
 /// Everything the browser window shows, and the actions it can take.
 @MainActor
 final class AppModel: ObservableObject {
@@ -58,6 +63,9 @@ final class AppModel: ObservableObject {
 
     /// Number of thumbnail columns, set by the grid (used by up/down arrows).
     var gridColumns = 4
+    @Published var focus: BrowserFocus = .grid
+    /// The folder list on the left (drives, expanded folders, arrow-key highlight).
+    let folderTree = FolderRoots()
     /// Set by the app: opens the full-screen view at an index of `files`.
     var openFullScreen: ((Int) -> Void)?
 
@@ -268,6 +276,14 @@ final class AppModel: ObservableObject {
         case .changeCopyFolder: Task { await copySelected(chooseFolder: true) }
         case .refresh: refresh()
         case .cancelPreparation: if preparing != nil { cancelPreparing() }
+        case .switchFocus:
+            focus = focus == .grid ? .folders : .grid
+            if focus == .folders { folderTree.highlightIfNeeded(folder) }
+        case .folderUp, .folderDown, .folderExpand, .folderCollapse, .openFolder:
+            if let url = folderTree.perform(command) {
+                open(folder: url)
+                focus = .grid
+            }
         default: break
         }
     }

@@ -59,4 +59,37 @@ final class CommandsTests: XCTestCase {
         XCTAssertNil(cmd(.character("z"), .browser))
         XCTAssertEqual(cmd(.escape, .browser), .cancelPreparation, "Esc stops folder preparation")
     }
+
+    func testFolderList() {
+        XCTAssertEqual(cmd(.up, .folders), .folderUp)
+        XCTAssertEqual(cmd(.down, .folders), .folderDown)
+        XCTAssertEqual(cmd(.right, .folders), .folderExpand)
+        XCTAssertEqual(cmd(.left, .folders), .folderCollapse)
+        XCTAssertEqual(cmd(.enter, .folders), .openFolder, "Return opens the folder, not full screen")
+        XCTAssertEqual(cmd(.character("c"), .folders), .copy)
+        XCTAssertEqual(cmd(.character("c"), shift: true, .folders), .changeCopyFolder)
+        XCTAssertEqual(cmd(.character("r"), command: true, .folders), .refresh)
+        XCTAssertEqual(cmd(.escape, .folders), .cancelPreparation)
+        XCTAssertNil(cmd(.up, shift: true, .folders))
+        XCTAssertNil(cmd(.up, command: true, .folders))
+    }
+
+    func testTabSwitchesFocus() {
+        XCTAssertEqual(cmd(.tab, .browser), .switchFocus)
+        XCTAssertEqual(cmd(.tab, .folders), .switchFocus)
+        XCTAssertEqual(cmd(.tab, shift: true, .browser), .switchFocus)
+        XCTAssertEqual(cmd(.tab, shift: true, .folders), .switchFocus)
+        XCTAssertNil(cmd(.tab, .fullScreen))
+        XCTAssertNil(cmd(.tab, .zoomed))
+    }
+
+    func testFolderKeysOnlyInFolderList() {
+        for context in [ViewContext.browser, .fullScreen, .zoomed] {
+            for key in [KeyPress.Key.up, .down, .left, .right, .enter] {
+                let command = cmd(key, context)
+                XCTAssertFalse([.folderUp, .folderDown, .folderExpand, .folderCollapse, .openFolder]
+                    .contains(command), "\(key) in \(context)")
+            }
+        }
+    }
 }

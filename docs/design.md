@@ -102,6 +102,8 @@ Alan picked Swift because speed is the whole point.
 | Space / Page Down / wheel down | – | Next photo *(my call: FastStone habits)* |
 | Backspace / Page Up / wheel up | – | Previous photo *(my call)* |
 
+**Folder list (added later):** Tab / Shift+Tab moves the keys between the thumbnail grid and the folder list (blue focus outline). In the folder list ↑/↓ move a highlight, → unfolds (or steps into the first subfolder), ← folds (or jumps to the parent), Return opens the folder and hands the keys back to the grid. Moving the highlight never opens or prepares a folder. The movement rules are in `FolderOutline` (CullerCore).
+
 *(My call)* The browser grid supports multi-select (Shift-click for a range, Cmd-click to add). C in the browser copies all selected photos, with one summary overlay ("Copied 12 to <folder>").
 
 ## 8. How it is built (decided)

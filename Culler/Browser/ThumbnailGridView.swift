@@ -54,6 +54,7 @@ struct ThumbnailGridView: View {
     }
 
     private func tapped(_ file: PhotoFile) {
+        model.focus = .grid
         let flags = NSEvent.modifierFlags
         if (NSApp.currentEvent?.clickCount ?? 1) >= 2 {
             model.select(index: model.files.firstIndex(of: file) ?? 0)

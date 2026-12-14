@@ -103,7 +103,8 @@ final class FullScreenController: NSWindowController {
         case .panRight: pan(dx: panStep, dy: 0)
         case .panUp: pan(dx: 0, dy: -panStep)
         case .panDown: pan(dx: 0, dy: panStep)
-        case .openFullScreen, .refresh, .cancelPreparation: break
+        case .openFullScreen, .refresh, .cancelPreparation, .switchFocus,
+             .folderUp, .folderDown, .folderExpand, .folderCollapse, .openFolder: break
         }
     }
 

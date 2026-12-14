@@ -34,8 +34,23 @@ The first time you open a folder on your Desktop, in Documents, in Downloads or 
 | Esc | Stop preparing | Leave zoom, then leave full screen |
 | Home / End | First / last photo | First / last photo |
 | Cmd+R | Refresh the folder (pick up new photos) | – |
+| Tab | Switch to the folder list (see below) | – |
 | Space, Page Down, scroll down | – | Next photo |
 | Backspace, Page Up, scroll up | – | Previous photo |
+
+## Choosing a folder with the keyboard
+
+Press **Tab** to move the keys from the thumbnails to the folder list on the left (and **Tab** again, or **Shift+Tab**, to go back). A blue outline shows which side the keys go to.
+
+| Key | Folder list |
+|---|---|
+| ↑ / ↓ | Move up and down the list (nothing opens yet) |
+| → | Unfold the folder; if it is already unfolded, step into its first subfolder |
+| ← | Fold the folder; if it is already folded, jump up to the folder it is in |
+| Return | Open the folder: Culler prepares its photos and the keys go back to the thumbnails |
+| Tab or Shift+Tab | Back to the thumbnails |
+
+Only **Return** (or a click) opens a folder, so you can move through the list freely without starting "Preparing…" on every folder you pass.
 
 In the thumbnails, Shift-click selects a range and Cmd-click adds or removes single photos. **C** then copies all of them and tells you how many ("Copied 12 to Keepers").
 

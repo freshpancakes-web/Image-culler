@@ -9,7 +9,7 @@ struct BrowserView: View {
     var body: some View {
         NavigationSplitView {
             VSplitView {
-                FolderTreeView()
+                FolderTreeView(tree: model.folderTree)
                     .frame(minHeight: 200, maxHeight: .infinity)
                 PreviewPane()
                     .frame(minHeight: 180, idealHeight: 260, maxHeight: 420)
@@ -18,6 +18,7 @@ struct BrowserView: View {
         } detail: {
             ZStack {
                 ThumbnailGridView()
+                    .overlay(FocusRing(isActive: model.focus == .grid))
                 if let progress = model.preparing {
                     PreparingView(progress: progress)
                 }
@@ -124,12 +125,13 @@ struct BrowserKeyMonitor: NSViewRepresentable {
             model.keyPressed()
             if event.isARepeat, case .character = press.key { return nil }
 
-            if let command = Commands.command(for: press, in: .browser) {
+            let context: ViewContext = model.focus == .folders ? .folders : .browser
+            if let command = Commands.command(for: press, in: context) {
                 MainActor.assumeIsolated { model.perform(command) }
                 return nil
             }
             // Arrow keys move the selection in the grid (Shift extends it).
-            guard model.preparing == nil, !press.command else { return event }
+            guard context == .browser, model.preparing == nil, !press.command else { return event }
             switch press.key {
             case .left: model.move(by: -1, extend: press.shift)
             case .right: model.move(by: 1, extend: press.shift)

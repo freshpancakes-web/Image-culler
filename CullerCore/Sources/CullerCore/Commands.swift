@@ -1,8 +1,9 @@
 import Foundation
 
-/// Where the key was pressed.
+/// Where the key was pressed. `browser` is the thumbnail grid; `folders` is
+/// the folder list on the left when it has the keyboard focus.
 public enum ViewContext: Sendable {
-    case browser, fullScreen, zoomed
+    case browser, folders, fullScreen, zoomed
 }
 
 /// Everything the keyboard can ask the app to do.
@@ -12,13 +13,15 @@ public enum CullerCommand: Equatable, Sendable {
     case toggleZoom, exitFullScreen, exitZoom, openFullScreen, refresh
     case cancelPreparation
     case panLeft, panRight, panUp, panDown
+    case folderUp, folderDown, folderExpand, folderCollapse, openFolder
+    case switchFocus
 }
 
 /// A key (or mouse wheel step) with its modifier keys.
 public struct KeyPress: Hashable, Sendable {
     public enum Key: Hashable, Sendable {
         case left, right, up, down, home, end, pageUp, pageDown
-        case space, backspace, escape, enter, wheelUp, wheelDown
+        case space, backspace, escape, enter, tab, wheelUp, wheelDown
         case character(Character)
     }
 
@@ -49,9 +52,11 @@ public enum Commands {
     }
 
     private static let browser: Set<ViewContext> = [.browser]
+    private static let folders: Set<ViewContext> = [.folders]
+    private static let window: Set<ViewContext> = [.browser, .folders]
     private static let full: Set<ViewContext> = [.fullScreen]
     private static let zoom: Set<ViewContext> = [.zoomed]
-    private static let anywhere: Set<ViewContext> = [.browser, .fullScreen, .zoomed]
+    private static let anywhere: Set<ViewContext> = [.browser, .folders, .fullScreen, .zoomed]
 
     private static let table: [Binding] = [
         // Full screen: move between photos
@@ -85,9 +90,18 @@ public enum Commands {
         Binding(key: KeyPress(.escape), contexts: full, command: .exitFullScreen),
         Binding(key: KeyPress(.enter), contexts: browser, command: .openFullScreen),
 
-        // Browser
-        Binding(key: KeyPress(.character("r"), command: true), contexts: browser, command: .refresh),
-        Binding(key: KeyPress(.escape), contexts: browser, command: .cancelPreparation),
+        // Browser window (thumbnails or folder list)
+        Binding(key: KeyPress(.character("r"), command: true), contexts: window, command: .refresh),
+        Binding(key: KeyPress(.escape), contexts: window, command: .cancelPreparation),
+        Binding(key: KeyPress(.tab), contexts: window, command: .switchFocus),
+        Binding(key: KeyPress(.tab, shift: true), contexts: window, command: .switchFocus),
+
+        // Folder list: moving the highlight never opens a folder; Return does.
+        Binding(key: KeyPress(.up), contexts: folders, command: .folderUp),
+        Binding(key: KeyPress(.down), contexts: folders, command: .folderDown),
+        Binding(key: KeyPress(.right), contexts: folders, command: .folderExpand),
+        Binding(key: KeyPress(.left), contexts: folders, command: .folderCollapse),
+        Binding(key: KeyPress(.enter), contexts: folders, command: .openFolder),
     ]
 
     public static func command(for press: KeyPress, in context: ViewContext) -> CullerCommand? {

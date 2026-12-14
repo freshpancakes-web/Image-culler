@@ -20,6 +20,7 @@ extension KeyPress {
         case 51: key = .backspace
         case 53: key = .escape
         case 36, 76: key = .enter
+        case 48: key = .tab
         default:
             guard let char = event.charactersIgnoringModifiers?.first else { return nil }
             key = .character(char)
