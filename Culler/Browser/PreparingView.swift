@@ -1,29 +1,29 @@
 import SwiftUI
 
-/// "Preparing 212 of 500" with a progress bar, a time estimate and Cancel.
-struct PreparingView: View {
+/// Toolbar: "Preparing 212 of 500" with a thin bar and ✕ to stop (Esc does the same).
+struct PreparingStatus: View {
     @EnvironmentObject private var model: AppModel
     let progress: PrepareProgress
 
     var body: some View {
-        ZStack {
-            Color(nsColor: .underPageBackgroundColor).opacity(0.94)
-            VStack(spacing: 14) {
+        HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text("Preparing \(progress.done) of \(progress.total)")
-                    .font(.title2.weight(.medium))
+                    .font(.caption)
                     .monospacedDigit()
                 ProgressView(value: Double(progress.done), total: Double(max(1, progress.total)))
-                    .frame(width: 320)
-                Text(progress.estimate ?? " ")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                Button("Cancel") { model.cancelPreparing() }
-                    .help("Stop preparing (Esc). Already prepared photos are kept.")
-                Text("Preparing makes full-screen browsing instant.")
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
+                    .controlSize(.mini)
+                    .frame(width: 130)
             }
-            .padding(28)
+            .help(progress.estimate ?? "Making previews in the background")
+            Button {
+                model.cancelPreparing()
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .foregroundStyle(.secondary)
+            }
+            .buttonStyle(.borderless)
+            .help("Stop preparing (Esc). Prepared photos are kept; opening the folder again carries on.")
         }
     }
 }

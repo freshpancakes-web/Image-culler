@@ -4,26 +4,25 @@ import CullerCore
 /// Keeps the current photo and its neighbours decoded in memory so that
 /// arrow keys show the next photo instantly.
 ///
-/// Images come from the preview cache. If a photo has no preview yet (for
-/// example preparation was cancelled), it is made on the spot in the background.
+/// Images come from the preview cache. A photo without a preview yet is being
+/// made by the folder's preparer (which works on the photos around the one on
+/// screen first); `prepared` is called when it is done.
 final class ImageMemoryCache: @unchecked Sendable {
     private let cache: PreviewCache
-    private let renderer = ImageIOPreviewRenderer()
-    private let maxPixel: Int
     private let lock = NSLock()
     private var images: [URL: CGImage] = [:]
     private var inFlight: Set<URL> = []
     private var wanted: Set<URL> = []
-    private(set) var failed: Set<URL> = []
+    private var order: [PhotoFile] = []
+    private var failed: Set<URL> = []
     private let queue = DispatchQueue(label: "culler.decode", qos: .userInitiated, attributes: .concurrent)
     private let limiter = DispatchSemaphore(value: max(2, ProcessInfo.processInfo.activeProcessorCount / 2))
 
     /// Called on the main thread when an image finished loading (or failed).
     var onLoaded: ((PhotoFile) -> Void)?
 
-    init(cache: PreviewCache, maxPixel: Int) {
+    init(cache: PreviewCache) {
         self.cache = cache
-        self.maxPixel = maxPixel
     }
 
     /// The decoded image if ready. If the preview is on disk but not decoded
@@ -48,12 +47,31 @@ final class ImageMemoryCache: @unchecked Sendable {
     }
 
     /// Keeps `current` plus `neighbours` decoded; drops everything else.
+    /// Photos not prepared yet are decoded once `prepared` reports them.
     func keep(current: PhotoFile, neighbours: [PhotoFile]) {
-        let order = [current] + neighbours
+        keep([current] + neighbours)
+    }
+
+    /// Called on the main thread when the preparer made `file` (or failed to).
+    func prepared(_ file: PhotoFile, ok: Bool) {
+        guard ok else {
+            lock.lock(); failed.insert(file.id); lock.unlock()
+            onLoaded?(file)
+            return
+        }
+        lock.lock(); let order = order; lock.unlock()
+        keep(order)
+    }
+
+    private func keep(_ order: [PhotoFile]) {
         lock.lock()
+        self.order = order
         wanted = Set(order.map(\.id))
         images = images.filter { wanted.contains($0.key) }
-        let missing = order.filter { images[$0.id] == nil && !inFlight.contains($0.id) && !failed.contains($0.id) }
+        let candidates = order.filter { images[$0.id] == nil && !inFlight.contains($0.id) && !failed.contains($0.id) }
+        lock.unlock()
+        let missing = candidates.filter(cache.contains)
+        lock.lock()
         inFlight.formUnion(missing.map(\.id))
         lock.unlock()
         for file in missing { load(file) }
@@ -66,28 +84,12 @@ final class ImageMemoryCache: @unchecked Sendable {
             lock.lock()
             let stillWanted = wanted.contains(file.id)
             lock.unlock()
-            var image: CGImage?
-            var didFail = false
-            if stillWanted {
-                if cache.contains(file) {
-                    image = decodeImage(cache.previewURL(for: file))
-                } else {
-                    // Not prepared yet: make the preview now and keep it for next time.
-                    do {
-                        let made = try renderer.render(file, maxPixel: maxPixel, thumbPixel: 320)
-                        try? cache.store(preview: try encodeJPEG(made.preview), thumbnail: try encodeJPEG(made.thumbnail), for: file)
-                        image = made.preview
-                    } catch {
-                        didFail = true
-                    }
-                }
-            }
+            let image = stillWanted ? decodeImage(cache.previewURL(for: file)) : nil
             lock.lock()
             inFlight.remove(file.id)
             if let image, wanted.contains(file.id) { images[file.id] = image }
-            if didFail { failed.insert(file.id) }
             lock.unlock()
-            if image != nil || didFail {
+            if image != nil {
                 DispatchQueue.main.async { self.onLoaded?(file) }
             }
         }

@@ -14,6 +14,19 @@ The design estimate was 10–30 s. Cameras whose built-in preview is smaller tha
 
 Test folders were APFS clones of the five sample files in `CullerCore/Tests/CullerCoreTests/Fixtures`, so every photo had its own path and was prepared separately.
 
+## Culling while a folder is prepared (2026-12-15)
+
+Preparation now runs in the background (the grid shows at once). Same M2, a 3440 px display connected, 500 clones of the four full-preview sample RAWs, each run on new paths so the cache was empty:
+
+| | Time |
+|---|---|
+| Preparing 500 photos, old build (blocking screen), two runs | 22.3 s, 21.1 s |
+| Preparing 500 photos, new build (background), two runs | 21.1 s, 20.9 s |
+| Full screen opened 1 s after launch, → at 3 photos/s for 15 s | 44 photos, **0 blank**, median 11.9 ms; whole folder still done in 21.4 s |
+| Full screen opened 1 s after launch, → held at 30 photos/s for 5 s | 138 photos, 36 blank (flipping faster than preparation), median 10.2 ms |
+
+Rendering runs on GCD threads at userInitiated priority. A first try at utility priority for photos far from the current one was about 20% slower (macOS keeps low-priority work on the efficiency cores), so all photos use the same priority and the current one wins by being started first.
+
 ## Full screen speed
 
 Simulated holding → at 30 photos per second for 5 s on the 500-file folder (CULLER_SELFTEST): 149 photos shown, **0 blank frames**, median 12.8 ms, slowest 14.6–17 ms from key press to photo on screen (one earlier run had a single 55 ms frame).
@@ -34,7 +47,7 @@ Launch with environment variables to measure (no effect otherwise):
 open --env CULLER_LATENCY_LOG=/tmp/culler.log --env CULLER_SELFTEST=5 /Applications/Culler.app
 ```
 
-`CULLER_LATENCY_LOG` records key-to-photo times when full screen closes and the preparation time of each folder. `CULLER_SELFTEST=<seconds>` presses → 30 times a second as soon as full screen opens, then closes it.
+`CULLER_LATENCY_LOG` records key-to-photo times when full screen closes and the preparation time of each folder. `CULLER_SELFTEST=<seconds>` presses → 30 times a second as soon as full screen opens, then closes it (`CULLER_SELFTEST_RATE=<presses per second>` changes the speed). `CULLER_OPEN_FULLSCREEN=<seconds>` opens full screen that long after launch, so it can be tested without pressing Return.
 
 `CULLER_PINCHTEST=0.03` simulates a trackpad pinch when full screen opens: 40 steps of 3% in around a point a third of the way across the screen, a 10 s pause, then pinching back out to fit (works on its own, without `CULLER_LATENCY_LOG`).
 

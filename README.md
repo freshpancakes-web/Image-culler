@@ -14,7 +14,7 @@
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Swift" src="https://img.shields.io/badge/Swift-SwiftUI%20%2B%20AppKit-F05138?logo=swift&logoColor=white">
   <img alt="Version" src="https://img.shields.io/badge/version-1.0-2ea44f">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-116%20passing-2ea44f">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-124%20passing-2ea44f">
 </p>
 
 ---
@@ -48,7 +48,7 @@ It leaves out libraries, catalogues and editing. It's a fast viewer with a copy 
 
 ## Highlights
 
-- ⚡ **Instant flipping.** Every photo's preview is prepared once, when you open the folder. After that, the next photo appears in about 13 ms, with no blank frames even when you hold down →.
+- ⚡ **Instant flipping.** Every photo's preview is prepared once, in the background, when you open the folder. You can start culling straight away: Culler always prepares the photos just ahead of the one you're on first. Once prepared, the next photo appears in about 13 ms, with no blank frames even when you hold down →.
 - 📷 **RAW from all the big brands.** Supports Nikon, Canon (CR2/CR3), Sony, Fujifilm, Panasonic, Olympus/OM, Pentax, DNG and more, using the RAW support built into macOS. It also opens JPEG, HEIC, PNG and TIFF.
 - ⌨️ **Sticky copy folder.** <kbd>C</kbd> copies to the remembered folder, and <kbd>Shift</kbd>+<kbd>C</kbd> picks a new one. A ✓ marks photos you've already copied. Nothing is ever overwritten.
 - 🔍 **Real 100% zoom.** <kbd>Z</kbd> or a click decodes the actual RAW at full resolution, so you can check focus properly. Zoom levels 1:4, 1:2, 1:1 and 2:1 with <kbd>+</kbd> / <kbd>−</kbd> or a click on the level label (pick which one <kbd>Z</kbd> uses), and smooth pinch-to-zoom anywhere from fit to 4:1. A small navigator in the corner shows where you are in the photo (red rectangle); click or drag it to move around.
@@ -61,12 +61,12 @@ It leaves out libraries, catalogues and editing. It's a fast viewer with a copy 
 ## How a cull goes
 
 ```
-Open folder  →  "Preparing 212 of 500…"  →  Return on first photo
+Open folder  →  Return on first photo  (previews are made in the background)
      →  → → → C → → C → → → C …  →  Esc (back to the same photo in the grid)
 ```
 
 1. Pick a shoot in the folder tree, with a click or <kbd>Tab</kbd> plus the arrow keys.
-2. Culler prepares the previews. 500 RAW files take about 20 to 40 seconds, and reopening a folder is instant.
+2. The thumbnails appear at once and fill in as Culler prepares the previews in the background ("Preparing 212 of 500" in the toolbar). You can start culling straight away. 500 RAW files take about 20 to 40 seconds, and reopening a folder is instant.
 3. Press <kbd>Return</kbd> for full screen, use the arrows, and press <kbd>C</kbd> on keepers.
 4. Press <kbd>Esc</kbd> or click the ✕ in the top-left corner to return to the grid, on the same photo.
 
@@ -82,7 +82,7 @@ Open folder  →  "Preparing 212 of 500…"  →  Return on first photo
 | <kbd>+</kbd> / <kbd>−</kbd> / <kbd>0</kbd> | – | Zoom in / out a level (1:4, 1:2, 1:1, 2:1) / back to fit |
 | Trackpad pinch | – | Smooth zoom from fit up to 4:1, centred on your fingers |
 | <kbd>I</kbd> | – | Toggle the EXIF panel |
-| <kbd>Esc</kbd> | Stop preparing | Leave zoom, then full screen |
+| <kbd>Esc</kbd> | Stop preparing (or the ✕ in the toolbar) | Leave zoom, then full screen |
 | <kbd>Home</kbd> / <kbd>End</kbd> | First / last photo | First / last photo |
 | <kbd>Space</kbd> / <kbd>Page Down</kbd> / scroll | – | Next photo |
 | <kbd>Backspace</kbd> / <kbd>Page Up</kbd> / scroll | – | Previous photo |
@@ -103,6 +103,7 @@ Measured on an Apple M2 (8 cores) with macOS 27.2. Full numbers are in [docs/not
 | Prepare 500 RAW files incl. older Sony (developed from RAW) | **~37 s** |
 | Reopen an already prepared folder | instant |
 | Key press → next photo on screen | **~13 ms** median, 0 blank frames |
+| Culling while the folder is still being prepared | full screen at once; 0 blank frames at 3 photos a second |
 | 100% zoom decode | 55–530 ms depending on camera |
 | Cache size | ~1.2 MB per photo, so the 5 GB cap holds about 4,000 photos |
 
@@ -140,7 +141,7 @@ CullerCore/          Swift package with the testable logic (no UI)
                        folder preparation, copy rules, settings, EXIF,
                        keyboard command table, photo sequence, zoom,
                        zoom levels and navigator maths
-  Tests/               116 unit tests + sample RAW files (Nikon, Canon, Sony, Fuji)
+  Tests/               124 unit tests + sample RAW files (Nikon, Canon, Sony, Fuji)
 Culler/              The app: SwiftUI browser + AppKit full-screen view
   Browser/             folder tree, thumbnail grid, preview pane, filter menu
   FullScreen/          photo view, overlays, EXIF panel, zoom, navigator, memory cache

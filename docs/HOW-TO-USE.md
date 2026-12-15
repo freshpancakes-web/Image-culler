@@ -13,8 +13,8 @@ The first time you open a folder on your Desktop, in Documents, in Downloads or 
 ## Culling a shoot
 
 1. On the left, click a folder (your home folder is at the top; memory cards and external drives appear below it when plugged in). You can also click the folder button in the toolbar, or use **Photos → Open Folder…** in the menu bar.
-2. Culler prepares the photos: "Preparing 212 of 500". This takes about 20–40 seconds for 500 RAW files. You can press **Esc** or **Cancel** to stop; what's done is kept, and opening the folder again carries on.
-3. Click the first photo and press **Return** (or double-click it) to go full screen.
+2. The thumbnails appear straight away and fill in as Culler prepares each photo in the background. The toolbar shows "Preparing 212 of 500"; the whole folder takes about 20–40 seconds for 500 RAW files. **You don't have to wait**: everything works while it prepares, and Culler always does the photos just ahead of the one you're looking at first. To stop preparing, press **Esc** or click the small **✕** next to the progress; what's done is kept, and opening the folder again carries on.
+3. Click the first photo and press **Return** (or double-click it) to go full screen. If you flip faster than Culler can prepare (only while a new folder is still being prepared), you may briefly see "Preparing <name>…" until that photo is ready.
 4. Use **→** for the next photo and **←** for the previous one. Press **C** on every photo you want to keep.
    - The first time you press C, Culler asks which folder to copy into. It remembers that folder from then on, even after you quit.
    - After each copy you see "Copied to <folder>" for a moment. If the photo is already there you see "Already in <folder>"; nothing is overwritten.
@@ -34,7 +34,7 @@ The first time you open a folder on your Desktop, in Documents, in Downloads or 
 | + / − (also with Cmd) | – | Zoom in / out one level: fit, 1:4, 1:2, 1:1, 2:1 |
 | 0 | – | Back to fit while zoomed |
 | I | – | Show or hide the photo info panel (camera settings) |
-| Esc | Stop preparing | Leave zoom, then leave full screen |
+| Esc | Stop preparing (same as the ✕ in the toolbar) | Leave zoom, then leave full screen |
 | Home / End | First / last photo | First / last photo |
 | Cmd+R | Refresh the folder (pick up new photos) | – |
 | Tab | Switch to the folder list (see below) | – |

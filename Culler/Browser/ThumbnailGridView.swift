@@ -25,6 +25,7 @@ struct ThumbnailGridView: View {
                                               isCurrent: model.current == file.id,
                                               isCopied: model.isCopied(file),
                                               failed: model.failed.contains(file.id),
+                                              ready: model.ready.contains(file.id),
                                               version: model.imagesVersion)
                                     .id(file.id)
                                     .contentShape(Rectangle())
@@ -72,6 +73,8 @@ struct ThumbnailCell: View {
     let isCurrent: Bool
     let isCopied: Bool
     let failed: Bool
+    /// Becomes true when the preview is made in the background, so the cell loads it.
+    let ready: Bool
     let version: Int
     @State private var image: NSImage?
 
@@ -124,7 +127,7 @@ struct ThumbnailCell: View {
             RoundedRectangle(cornerRadius: 6)
                 .strokeBorder(isCurrent && !isSelected ? Color.accentColor : .clear, lineWidth: 2)
         )
-        .task(id: "\(file.id.path)#\(version)") {
+        .task(id: "\(file.id.path)#\(version)#\(ready)") {
             await load()
         }
     }

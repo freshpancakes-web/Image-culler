@@ -2,7 +2,7 @@ import AppKit
 import CullerCore
 import SwiftUI
 
-/// Progress of the "Preparing 212 of 500" screen.
+/// Progress of the "Preparing 212 of 500" indicator in the toolbar.
 struct PrepareProgress: Equatable {
     var done: Int
     var total: Int
@@ -42,6 +42,8 @@ final class AppModel: ObservableObject {
     @Published var current: PhotoFile.ID?
     @Published private(set) var preparing: PrepareProgress?
     @Published private(set) var failed: Set<PhotoFile.ID> = []
+    /// Photos whose preview was made since the folder opened, so their thumbnail reloads.
+    @Published private(set) var ready: Set<PhotoFile.ID> = []
     @Published private(set) var copied: Set<PhotoFile.ID> = []
     @Published private(set) var copyFolder: URL?
     @Published private(set) var formatFilter: FormatFilter
@@ -68,8 +70,14 @@ final class AppModel: ObservableObject {
     let folderTree = FolderRoots()
     /// Set by the app: opens the full-screen view at an index of `files`.
     var openFullScreen: ((Int) -> Void)?
+    /// Set while full screen is open: a photo's preview was made (false: it failed).
+    var onPhotoPrepared: ((PhotoFile, Bool) -> Void)?
 
     private var prepareTask: Task<Void, Never>?
+    /// Makes the shown photos' previews; kept after Stop so the photo being looked at still gets made.
+    private var preparer: FolderPreparer?
+    /// Finished photos not yet shown in the grid (it updates at most 10 times a second).
+    private var finishedBatch: [(PhotoFile, Bool)] = []
     /// Increases with every preparation, so late updates from an old one are ignored.
     private var prepareGeneration = 0
     private var anchor: PhotoFile.ID?
@@ -90,6 +98,13 @@ final class AppModel: ObservableObject {
             open(folder: last)
         }
         pruneCache()
+        // Test hook: CULLER_OPEN_FULLSCREEN=<seconds> opens full screen that long after launch.
+        if let delay = ProcessInfo.processInfo.environment["CULLER_OPEN_FULLSCREEN"].flatMap(Double.init) {
+            Task { [weak self] in
+                try? await Task.sleep(for: .seconds(delay))
+                self?.openCurrentFullScreen()
+            }
+        }
         pruneTimer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.pruneCache() }
         }
@@ -175,45 +190,70 @@ final class AppModel: ObservableObject {
         updateCopied()
     }
 
-    /// Makes previews for the shown photos that aren't cached yet.
+    /// Makes previews for the shown photos that aren't cached yet, in the
+    /// background, starting around the current photo. The grid stays usable.
     private func prepareVisible() {
-        prepareTask?.cancel()
-        let todo = files.filter { !cache.contains($0) }
-        guard !todo.isEmpty else {
-            preparing = nil
-            return
-        }
-        prepareGeneration += 1
-        let generation = prepareGeneration
-        preparing = PrepareProgress(done: 0, total: todo.count, startedAt: Date())
-        let preparer = FolderPreparer(cache: cache, renderer: ImageIOPreviewRenderer(), maxPixel: Self.screenPixels())
-        let onProgress: @Sendable (Int, Int) -> Void = { [weak self] done, total in
-            Task { @MainActor in self?.updateProgress(done: done, total: total, generation: generation) }
-        }
-        let started = Date()
-        prepareTask = Task { [weak self] in
-            let result = await preparer.prepare(todo, progress: onProgress)
-            Self.logTiming("prepare files=\(todo.count) prepared=\(result.prepared) failed=\(result.failed.count) seconds=\(String(format: "%.1f", Date().timeIntervalSince(started))) maxPixel=\(Self.screenPixels()) cores=\(ProcessInfo.processInfo.activeProcessorCount)")
-            guard let self else { return }
-            self.failed.formUnion(result.failed.map(\.id))
-            guard generation == self.prepareGeneration, !Task.isCancelled else { return }
-            self.preparing = nil
-            self.imagesVersion += 1
-        }
-    }
-
-    private func updateProgress(done: Int, total: Int, generation: Int) {
-        guard preparing != nil, generation == prepareGeneration else { return }
-        preparing?.done = done
-        preparing?.total = total
-    }
-
-    func cancelPreparing() {
         prepareTask?.cancel()
         prepareTask = nil
         prepareGeneration += 1
-        preparing = nil
+        let generation = prepareGeneration
         imagesVersion += 1
+        ready = []
+        finishedBatch = []
+        let onFinished: @Sendable (PhotoFile, Bool) -> Void = { [weak self] file, ok in
+            Task { @MainActor in self?.photoFinished(file, ok: ok, generation: generation) }
+        }
+        let preparer = FolderPreparer(files: files, cache: cache, renderer: ImageIOPreviewRenderer(),
+                                      maxPixel: Self.screenPixels(), onFinished: onFinished)
+        self.preparer = preparer
+        if let index = currentIndex { prioritise(index) }
+
+        let todo = files.filter { !cache.contains($0) }.count
+        guard todo > 0 else {
+            preparing = nil
+            return
+        }
+        preparing = PrepareProgress(done: 0, total: todo, startedAt: Date())
+        let started = Date()
+        prepareTask = Task { [weak self] in
+            let result = await preparer.run()
+            Self.logTiming("prepare files=\(todo) prepared=\(result.prepared) failed=\(result.failed.count) seconds=\(String(format: "%.1f", Date().timeIntervalSince(started))) maxPixel=\(Self.screenPixels()) cores=\(ProcessInfo.processInfo.activeProcessorCount)")
+            guard let self, generation == self.prepareGeneration, !Task.isCancelled else { return }
+            self.preparing = nil
+        }
+    }
+
+    /// Prepare the photo at `index` of `files` and its neighbours next.
+    func prioritise(_ index: Int) {
+        guard let preparer else { return }
+        Task { await preparer.prioritise(around: index) }
+    }
+
+    private func photoFinished(_ file: PhotoFile, ok: Bool, generation: Int) {
+        guard generation == prepareGeneration else { return }
+        onPhotoPrepared?(file, ok)
+        finishedBatch.append((file, ok))
+        guard finishedBatch.count == 1 else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(100))
+            self?.showFinished()
+        }
+    }
+
+    private func showFinished() {
+        let batch = finishedBatch
+        finishedBatch = []
+        for (file, ok) in batch {
+            if ok { ready.insert(file.id) } else { failed.insert(file.id) }
+        }
+        preparing?.done += batch.count
+    }
+
+    /// Stops preparing the rest of the folder; finished previews are kept.
+    func cancelPreparing() {
+        prepareTask?.cancel()
+        prepareTask = nil
+        preparing = nil
     }
 
     /// Appends a line to the file named by CULLER_LATENCY_LOG (testing only).
@@ -249,6 +289,7 @@ final class AppModel: ObservableObject {
             anchor = file.id
         }
         current = file.id
+        if let index = files.firstIndex(of: file) { prioritise(index) }
     }
 
     /// Moves the current photo by `delta` places (arrow keys). Shift extends the selection.
@@ -268,6 +309,7 @@ final class AppModel: ObservableObject {
             anchor = file.id
         }
         current = file.id
+        prioritise(index)
     }
 
     // MARK: Commands (from the keyboard table)
@@ -295,7 +337,7 @@ final class AppModel: ObservableObject {
     }
 
     func openCurrentFullScreen() {
-        guard !files.isEmpty, preparing == nil else { return }
+        guard !files.isEmpty else { return }
         openFullScreen?(currentIndex ?? 0)
     }
 

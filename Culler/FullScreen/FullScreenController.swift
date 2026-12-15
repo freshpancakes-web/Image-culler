@@ -41,7 +41,7 @@ final class FullScreenController: NSWindowController {
         self.sequence = PhotoSequence(count: files.count, index: startIndex)
         self.targetScreen = screen
         self.infoPinned = model.settings.showInfo
-        self.memory = ImageMemoryCache(cache: model.cache, maxPixel: AppModel.screenPixels())
+        self.memory = ImageMemoryCache(cache: model.cache)
         let window = KeyableWindow(contentRect: screen.frame, styleMask: [.borderless],
                                    backing: .buffered, defer: false)
         window.backgroundColor = .black
@@ -75,6 +75,7 @@ final class FullScreenController: NSWindowController {
         photoView.setTopInset(max(targetScreen.safeAreaInsets.top, NSStatusBar.system.thickness))
         window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(photoView)
+        model.onPhotoPrepared = { [weak self] file, ok in self?.memory.prepared(file, ok: ok) }
         NSCursor.setHiddenUntilMouseMoves(true)
         layoutForInfoPanel()
         display()
@@ -108,6 +109,7 @@ final class FullScreenController: NSWindowController {
         messageTask?.cancel()
         zoomState.task?.cancel()
         photoView.hideCloseButton()
+        model.onPhotoPrepared = nil
         NSApp.presentationOptions = []
         window?.orderOut(nil)
         latency.finish()
@@ -167,7 +169,7 @@ final class FullScreenController: NSWindowController {
 
         if image != nil {
             photoView.notice.stringValue = ""
-        } else if memory.hasFailed(file) {
+        } else if memory.hasFailed(file) || model.failed.contains(file.id) {
             photoView.notice.stringValue = "Can't preview \(file.name)"
         } else {
             photoView.notice.stringValue = "Preparing \(file.name)…"
@@ -176,6 +178,7 @@ final class FullScreenController: NSWindowController {
 
         let neighbours = sequence.prefetchIndices().map { files[$0] }
         memory.keep(current: file, neighbours: neighbours)
+        model.prioritise(sequence.index)
         updateInfoPanel(prefetch: neighbours)
         let cache = model.cache
         DispatchQueue.global(qos: .utility).async { cache.touch(file) }
@@ -357,7 +360,8 @@ final class FullScreenPresenter {
 
 /// Measures the time from key press to photo on screen. Only active when
 /// the CULLER_LATENCY_LOG environment variable names a file (for testing).
-/// CULLER_SELFTEST=<seconds> also simulates a held → key at 30 presses/s.
+/// CULLER_SELFTEST=<seconds> also simulates a held → key at 30 presses/s
+/// (CULLER_SELFTEST_RATE=<presses per second> to change that).
 @MainActor
 final class LatencyLog {
     private let path = ProcessInfo.processInfo.environment["CULLER_LATENCY_LOG"]
@@ -374,7 +378,8 @@ final class LatencyLog {
     func startSelfTestIfRequested(_ controller: FullScreenController) {
         guard path != nil, let seconds = ProcessInfo.processInfo.environment["CULLER_SELFTEST"].flatMap(Double.init) else { return }
         let end = Date().addingTimeInterval(seconds)
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30.0, repeats: true) { [weak controller] timer in
+        let rate = ProcessInfo.processInfo.environment["CULLER_SELFTEST_RATE"].flatMap(Double.init) ?? 30
+        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / rate, repeats: true) { [weak controller] timer in
             MainActor.assumeIsolated {
                 guard let controller, Date() < end else {
                     timer.invalidate()

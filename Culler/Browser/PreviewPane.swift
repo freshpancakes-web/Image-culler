@@ -28,7 +28,7 @@ struct PreviewPane: View {
             }
         }
         .padding(8)
-        .task(id: "\(model.current?.path ?? "")#\(model.imagesVersion)") {
+        .task(id: "\(model.current?.path ?? "")#\(model.imagesVersion)#\(model.current.map(model.ready.contains) ?? false)") {
             guard let file = model.currentFile, model.cache.contains(file) else {
                 image = nil
                 return

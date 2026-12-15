@@ -70,9 +70,10 @@ Alan picked Swift because speed is the whole point.
 
 ### 7.2 Preparing a folder
 
-- When a folder is opened, the app pre-generates a full-screen preview and a thumbnail for every photo, showing "Preparing 212 of 500" with a progress bar and an estimate.
+- When a folder is opened, the app pre-generates a full-screen preview and a thumbnail for every photo, in the background. The grid shows at once; thumbnails fill in as each preview is ready. A slim "Preparing 212 of 500" indicator with a ✕ sits in the toolbar (the estimate is its tooltip).
+- **Cull while preparing (Alan's request, 2026-12-15):** everything works during preparation (full screen, arrows, C, zoom, EXIF, filter). The preparer always works next on the current photo (grid selection or full screen), the 5 after it and the 2 before it, then the rest of the folder in order (`PrepareOrder` in CullerCore). Full screen never renders a preview itself; it waits for the preparer, so no photo is made twice. After Stop, the photos around the current one are still made on demand.
 - Photos already in the cache (and unchanged since) are skipped, so reopening a folder is near instant.
-- Esc or a Cancel button stops preparation; already prepared photos stay cached; the folder can be reopened later to continue.
+- Esc or the ✕ stops preparation; already prepared photos stay cached; the folder can be reopened later to continue.
 - Expected speed: roughly 10–30 s for 500 RAW files on Apple Silicon (estimate; to be measured).
 - If new photos appear in the folder while it is open (e.g. still copying from a card), they are picked up when the folder is reopened (or via a Refresh shortcut, see 7.4).
 

@@ -19,15 +19,17 @@ struct BrowserView: View {
             ZStack {
                 ThumbnailGridView()
                     .overlay(FocusRing(isActive: model.focus == .grid))
-                if let progress = model.preparing {
-                    PreparingView(progress: progress)
-                }
                 ToastOverlay()
             }
         }
         .navigationTitle(model.folder?.lastPathComponent ?? "Culler")
         .navigationSubtitle(subtitle)
         .toolbar {
+            ToolbarItem(placement: .status) {
+                if let progress = model.preparing {
+                    PreparingStatus(progress: progress)
+                }
+            }
             ToolbarItemGroup(placement: .primaryAction) {
                 Button {
                     Self.chooseFolder(model)
@@ -131,7 +133,7 @@ struct BrowserKeyMonitor: NSViewRepresentable {
                 return nil
             }
             // Arrow keys move the selection in the grid (Shift extends it).
-            guard context == .browser, model.preparing == nil, !press.command else { return event }
+            guard context == .browser, !press.command else { return event }
             switch press.key {
             case .left: model.move(by: -1, extend: press.shift)
             case .right: model.move(by: 1, extend: press.shift)
