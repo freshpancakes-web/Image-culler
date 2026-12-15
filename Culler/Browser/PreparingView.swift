@@ -6,14 +6,15 @@ struct PreparingStatus: View {
     let progress: PrepareProgress
 
     var body: some View {
-        HStack(spacing: 6) {
-            VStack(alignment: .leading, spacing: 2) {
+        HStack(spacing: 8) {
+            Group {
                 Text("Preparing \(progress.done) of \(progress.total)")
-                    .font(.caption)
+                    .font(.callout)
                     .monospacedDigit()
+                    .fixedSize()
                 ProgressView(value: Double(progress.done), total: Double(max(1, progress.total)))
-                    .controlSize(.mini)
-                    .frame(width: 130)
+                    .progressViewStyle(.linear)
+                    .frame(width: 90)
             }
             .help(progress.estimate ?? "Making previews in the background")
             Button {
@@ -25,5 +26,6 @@ struct PreparingStatus: View {
             .buttonStyle(.borderless)
             .help("Stop preparing (Esc). Prepared photos are kept; opening the folder again carries on.")
         }
+        .padding(.horizontal, 6)
     }
 }
